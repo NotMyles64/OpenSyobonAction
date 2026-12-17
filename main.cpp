@@ -12395,6 +12395,9 @@ if (mtm==250)end();
 	actaon[4] = 0;
 
 
+        /* RC3 clears these direction flags before its lift-contact pass. */
+        actaon[0] = 0;
+        actaon[4] = 0;
     } else if (mpPhase == 1) {
         int t;
         for (t = 0; t < srmax; ++t) {
