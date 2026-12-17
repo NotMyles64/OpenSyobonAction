@@ -1,5 +1,15 @@
-#include "main.h"
+#include "DxLib.h"
+#include "Multiplayer.h"
 #include <string.h>
+
+extern int ma, mb, mnobia, mnobib, mhp;
+extern int mc, md, macttype, atkon, atktm, mactsok, msstar, mactp, mact;
+extern int mtype, mxtype, mtm, mzz;
+extern int mzimen, mrzimen, mkasok, mmuki, mmukitm, mjumptm, mkeytm, mcleartm;
+extern int mmutekitm, mmutekion, mztm, mztype;
+extern int actaon[7];
+extern int mmsgtm, mmsgtype;
+extern int fx, fy, fzx;
 
 MultiplayerPlayerState multiplayerPlayerStates[MULTIPLAYER_MAX_PLAYERS];
 int multiplayerPlayerCount = 1;
