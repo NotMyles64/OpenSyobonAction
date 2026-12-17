@@ -4517,8 +4517,10 @@ void Mainprogram()
 
     multiplayerPlayerIndex = 0;
     multiplayerWorldUpdatePass = 1;
+    if (mainZ == 1 && MultiplayerGetPlayerCount() > 1)
+        MultiplayerLoadPlayer(0);
     rpaint();
-    int targetFps = CheckHitKey(KEY_INPUT_SPACE) ? 60 : 30;
+    int targetFps = (MultiplayerGetPlayerCount() == 1 && CheckHitKey(KEY_INPUT_SPACE)) ? 60 : 30;
     wait2(frameStart, long(GetNowCount()), 1000 / targetFps);
 }
 
