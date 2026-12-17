@@ -135,27 +135,7 @@ void UpdateKeys()
 	    keysHeld[event.key.keysym.sym] = false;
 	    break;
 	case SDL_JOYAXISMOTION:
-	    if(event.jaxis.which == 0)
-	    {
-		if(event.jaxis.axis == JOYSTICK_XAXIS)
-		{
-		    if(event.jaxis.value < 0) keysHeld[SDLK_LEFT] = true;
-		    else if(event.jaxis.value > 0) keysHeld[SDLK_RIGHT] = true;
-		    else {
-			keysHeld[SDLK_LEFT] = false;
-			keysHeld[SDLK_RIGHT] = false;
-		    }
-		}
-		else if(event.jaxis.axis == JOYSTICK_YAXIS)
-		{
-		    if(event.jaxis.value < 0) keysHeld[SDLK_UP] = true;
-		    else if(event.jaxis.value > 0) keysHeld[SDLK_DOWN] = true;
-		    else {
-			keysHeld[SDLK_UP] = false;
-			keysHeld[SDLK_DOWN] = false;
-		    }
-		}
-	    }
+	    // Controllers are read per player by Multiplayer.cpp.
 	    break;
 	case SDL_QUIT:
 	    ex = true;
