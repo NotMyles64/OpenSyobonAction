@@ -1,4 +1,5 @@
 #include "DxLib.h"
+#include "Multiplayer.h"
 using namespace std;
 
 #define SHORT
