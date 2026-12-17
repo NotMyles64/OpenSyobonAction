@@ -10,7 +10,6 @@ struct MultiplayerPlayerState {
     int mmutekitm, mmutekion, mztm, mztype;
     int actaon[7];
     int mmsgtm, mmsgtype;
-    int fx, fy, fzx, fzy;
 };
 
 extern MultiplayerPlayerState multiplayerPlayerStates[MULTIPLAYER_MAX_PLAYERS];
@@ -30,7 +29,7 @@ int MultiplayerGetPlayerCount();
 void MultiplayerSetPlayerCount(int count);
 void MultiplayerHandleTitleInput();
 bool MultiplayerAllPlayersDead();
-void MultiplayerGetViewport(int player, int count, SDL_Rect* rect);
+void MultiplayerGetSharedCameraTarget(int* cameraX, int* cameraY);
 bool MultiplayerInputLeft();
 bool MultiplayerInputRight();
 bool MultiplayerInputDown();
