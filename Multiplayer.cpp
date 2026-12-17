@@ -6,6 +6,7 @@ int multiplayerPlayerCount = 1;
 int multiplayerPlayerIndex = 0;
 int multiplayerWorldUpdatePass = 1;
 int multiplayerBatchRendering = 0;
+bool multiplayerRenderThisPass = true;
 
 static SDL_Joystick* multiplayerControllers[MULTIPLAYER_MAX_PLAYERS] = { 0 };
 static bool multiplayerInputInitialized = false;
@@ -46,7 +47,7 @@ void MultiplayerLoadPlayer(int player)
         return;
 
     const MultiplayerPlayerState& p = multiplayerPlayerStates[player];
-    ma = p.ma; mb = p.mb; mnobia = p.mnobia; mnobib = p.mnobib; mhp = p.mhp;
+    ma = p.ma - fx; mb = p.mb - fy; mnobia = p.mnobia; mnobib = p.mnobib; mhp = p.mhp;
     mc = p.mc; md = p.md; macttype = p.macttype; atkon = p.atkon;
     atktm = p.atktm; mactsok = p.mactsok; msstar = p.msstar;
     mactp = p.mactp; mact = p.mact;
@@ -67,7 +68,7 @@ void MultiplayerSavePlayer(int player)
         return;
 
     MultiplayerPlayerState& p = multiplayerPlayerStates[player];
-    p.ma = ma; p.mb = mb; p.mnobia = mnobia; p.mnobib = mnobib; p.mhp = mhp;
+    p.ma = ma + fx; p.mb = mb + fy; p.mnobia = mnobia; p.mnobib = mnobib; p.mhp = mhp;
     p.mc = mc; p.md = md; p.macttype = macttype; p.atkon = atkon;
     p.atktm = atktm; p.mactsok = mactsok; p.msstar = msstar;
     p.mactp = mactp; p.mact = mact;
@@ -125,10 +126,10 @@ bool MultiplayerAllPlayersDead()
     return true;
 }
 
-void MultiplayerGetSharedCameraTarget(int* cameraX, int* cameraY)
+void MultiplayerUpdateSharedCamera()
 {
-    if (!cameraX || !cameraY)
-        return;
+    int cameraX = fx;
+    int cameraY = fy;
 
     bool found = false;
     int left = 0;
@@ -166,11 +167,14 @@ void MultiplayerGetSharedCameraTarget(int* cameraX, int* cameraY)
         return;
 
     // 480x420 is the original game's logical view size.
-    *cameraX = (left + right) / 2 - 24000;
-    *cameraY = (top + bottom) / 2 - 21000;
+    cameraX = (left + right) / 2 - 24000;
+    cameraY = (top + bottom) / 2 - 21000;
 
-    if (*cameraX < 0) *cameraX = 0;
-    if (*cameraY < 0) *cameraY = 0;
+    if (cameraX < 0) cameraX = 0;
+    if (cameraY < 0) cameraY = 0;
+    fx = cameraX;
+    fy = cameraY;
+    fzx = ma;
 }
 
 static SDL_Joystick* CurrentPlayerJoystick()
