@@ -1,5 +1,5 @@
 SyobonAction:main.o loadg.o DxLib.o Multiplayer.o
-	gcc main.o loadg.o DxLib.o Multiplayer.o -o SyobonAction `sdl-config --libs` -lSDL_gfx -lSDL_image -lSDL_mixer -lSDL_ttf -lm
+	g++ main.o loadg.o DxLib.o Multiplayer.o -o SyobonAction `sdl-config --libs` -lSDL_gfx -lSDL_image -lSDL_mixer -lSDL_ttf -lm
 
 main.o:main.cpp main.h Multiplayer.h DxLib.h
 	gcc -c main.cpp
