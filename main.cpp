@@ -218,42 +218,26 @@ void rpaint()
 	    }
 	}			//t
 
-//プレイヤー描画
+//プレイヤー描画: all players use one shared camera.
 	setcolor(0, 0, 255);
-
-	if (mactp >= 2000) {
-	    mactp -= 2000;
-	    if (mact == 0) {
-		mact = 1;
-	    } else {
-		mact = 0;
+	for (int player = 0; player < MultiplayerGetPlayerCount(); ++player) {
+	    MultiplayerPlayerState& p = multiplayerPlayerStates[player];
+	    int playerX = p.ma - fx;
+	    int playerY = p.mb - fy;
+	    if (p.mactp >= 2000) {
+	        p.mactp -= 2000;
+	        p.mact = (p.mact == 0) ? 1 : 0;
 	    }
+	    if (p.mmuki == 0) mirror = 1;
+	    if (p.mtype != 200 && p.mtype != 1) {
+	        if (p.mzimen == 1) {
+	            if (p.mact == 0) drawimage(grap[0][0], playerX / 100, playerY / 100);
+	            else drawimage(grap[1][0], playerX / 100, playerY / 100);
+	        } else drawimage(grap[2][0], playerX / 100, playerY / 100);
+	    } else if (p.mtype == 1) drawimage(grap[41][0], playerX / 100, playerY / 100);
+	    else if (p.mtype == 200) drawimage(grap[3][0], playerX / 100, playerY / 100);
+	    mirror = 0;
 	}
-	if (mmuki == 0)
-	    mirror = 1;
-
-	if (mtype != 200 && mtype != 1) {
-	    if (mzimen == 1) {
-// 読みこんだグラフィックを拡大描画
-		if (mact == 0)
-		    drawimage(grap[0][0], ma / 100, mb / 100);
-		if (mact == 1)
-		    drawimage(grap[1][0], ma / 100, mb / 100);
-	    }
-	    if (mzimen == 0) {
-		drawimage(grap[2][0], ma / 100, mb / 100);
-	    }
-	}
-//巨大化
-	else if (mtype == 1) {
-	    drawimage(grap[41][0], ma / 100, mb / 100);
-	}
-
-	else if (mtype == 200) {
-	    drawimage(grap[3][0], ma / 100, mb / 100);
-	}
-
-	mirror = 0;
 
 //敵キャラ
 	for (t = 0; t < amax; t++) {
@@ -1124,6 +1108,7 @@ void rpaint()
 
 	setcolor(0, 0, 0);
 	str("Enterキーを押せ!!", 240 - 8 * 20 / 2, 250);
+    DrawFormatString(130, 285, GetColor(0, 0, 0), "Players: %d  (F2)", MultiplayerGetPlayerCount());
 
     }
     ScreenFlip();
@@ -1131,7 +1116,7 @@ void rpaint()
 }				//rpaint()
 
 //メインプログラム
-void Mainprogram()
+static void MainprogramPlayerPass()
 {
 
     stime = long (GetNowCount());
@@ -1216,29 +1201,29 @@ void Mainprogram()
 	actaon[2] = 0;
 	actaon[3] = 0;
 	if (mkeytm <= 0) {
-	    if (CheckHitKey(KEY_INPUT_LEFT)
+	    if (MultiplayerInputLeft()
 		&& keytm <= 0) {
 		actaon[0] = -1;
 		mmuki = 0;
 		actaon[4] = -1;
 	    }
-	    if (CheckHitKey(KEY_INPUT_RIGHT)
+	    if (MultiplayerInputRight()
 		&& keytm <= 0) {
 		actaon[0] = 1;
 		mmuki = 1;
 		actaon[4] = 1;
 	    }
-	    if (CheckHitKey(KEY_INPUT_DOWN)
+	    if (MultiplayerInputDown()
 		) {
 		actaon[3] = 1;
 	    }
 	}
 //if (CheckHitKey(KEY_INPUT_F1)==1){end();}
-	if (CheckHitKey(KEY_INPUT_F1) == 1) {
+	if (multiplayerPlayerIndex == 0 && CheckHitKey(KEY_INPUT_F1) == 1) {
 	    mainZ = 100;
 	}
 //if (CheckHitKey(KEY_INPUT_Q)==1){mkeytm=0;}
-	if (CheckHitKey(KEY_INPUT_O) == 1) {
+	if (multiplayerPlayerIndex == 0 && CheckHitKey(KEY_INPUT_O) == 1) {
 	    if (mhp >= 1)
 		mhp = 0;
 	    if (stc >= 5) {
@@ -1248,8 +1233,7 @@ void Mainprogram()
 	}
 
 	if (mkeytm <= 0) {
-	    if (CheckHitKey(KEY_INPUT_Z) == 1 || CheckHitKey(KEY_INPUT_UP) == 1
-		|| SDL_JoystickGetButton(joystick, JOYSTICK_JUMP)) {
+	    if (MultiplayerInputJump()) {
 		if (actaon[1] == 10) {
 		    actaon[1] = 1;
 		    xx[0] = 1;
@@ -1258,9 +1242,7 @@ void Mainprogram()
 	    }
 	}
 
-	if (CheckHitKey(KEY_INPUT_Z) == 1
-	    || CheckHitKey(KEY_INPUT_UP) == 1
-	    || SDL_JoystickGetButton(joystick, JOYSTICK_JUMP)) {
+	if (MultiplayerInputJump()) {
 	    if (mjumptm == 8 && md >= -900) {
 		md = -1300;
 //ダッシュ中
@@ -1425,13 +1407,18 @@ if (mc>=800 || mc<=-800){md=-1800;}
 		mc = 0;
 	    }
 	    if (mtm >= 100 || fast == 1) {
-		zxon = 0;
-		mainZ = 10;
-		mtm = 0;
-		mkeytm = 0;
-		nokori--;
-		if (fast == 1)
-		    mtype = 0;
+		if (MultiplayerGetPlayerCount() > 1) {
+		    mtm = 100;
+		    mc = 0;
+		    md = 0;
+		} else {
+		    zxon = 0;
+		    mainZ = 10;
+		    mtm = 0;
+		    mkeytm = 0;
+		    nokori--;
+		    if (fast == 1) mtype = 0;
+		}
 	    }			//mtm>=100
 	}			//mtype==200
 
@@ -2822,12 +2809,14 @@ if (mtm==250)end();
 		    xx[1] = md + 100;
 //xx[18]=0;
 
-		srb[t] += sre[t];
-		sre[t] += srf[t];
+		if (MultiplayerShouldUpdateWorld()) {
+		    srb[t] += sre[t];
+		    sre[t] += srf[t];
+		}
 //if (srf[t]>=500)srf[t]=0;
 
 //動き
-		switch (sracttype[t]) {
+		if (MultiplayerShouldUpdateWorld()) switch (sracttype[t]) {
 
 		case 1:
 		    if (sron[t] == 1)
@@ -3033,20 +3022,18 @@ if (actaon[2]==1){mb-=400;md=-1400;mjumptm=10;}
 }}
 */
 
-		if (sracttype[t] == 2 || sracttype[t] == 4) {
-		    if (srmuki[t] == 0)
-			sra[t] -= srsok[t];
-		    if (srmuki[t] == 1)
-			sra[t] += srsok[t];
-		}
-		if (sracttype[t] == 3 || sracttype[t] == 5) {
-		    if (srmuki[t] == 0)
-			srb[t] -= srsok[t];
-		    if (srmuki[t] == 1)
-			srb[t] += srsok[t];
+		if (MultiplayerShouldUpdateWorld()) {
+		    if (sracttype[t] == 2 || sracttype[t] == 4) {
+			if (srmuki[t] == 0) sra[t] -= srsok[t];
+			if (srmuki[t] == 1) sra[t] += srsok[t];
+		    }
+		    if (sracttype[t] == 3 || sracttype[t] == 5) {
+			if (srmuki[t] == 0) srb[t] -= srsok[t];
+			if (srmuki[t] == 1) srb[t] += srsok[t];
+		    }
 		}
 //敵キャラ適用
-		for (tt = 0; tt < amax; tt++) {
+		if (MultiplayerShouldUpdateWorld()) for (tt = 0; tt < amax; tt++) {
 		    if (azimentype[tt] == 1) {
 			if (aa[tt] + anobia[tt] - fx > xx[8] + xx[0]
 			    && aa[tt] - fx < xx[8] + xx[12] - xx[0]
@@ -3065,7 +3052,7 @@ if (actaon[2]==1){mb-=400;md=-1400;mjumptm=10;}
 	}			//リフト
 
 //グラ
-	for (t = 0; t < emax; t++) {
+	if (MultiplayerShouldUpdateWorld()) for (t = 0; t < emax; t++) {
 	    xx[0] = ea[t] - fx;
 	    xx[1] = eb[t] - fy;
 	    xx[2] = enobia[t] / 100;
@@ -3087,7 +3074,7 @@ if (actaon[2]==1){mb-=400;md=-1400;mjumptm=10;}
 	}			//emax
 
 //敵キャラの配置
-	for (t = 0; t < bmax; t++) {
+	if (MultiplayerShouldUpdateWorld()) for (t = 0; t < bmax; t++) {
 	    if (ba[t] >= -80000) {
 
 		if (btm[t] >= 0) {
@@ -3146,11 +3133,12 @@ if (actaon[2]==1){mb-=400;md=-1400;mjumptm=10;}
 	    xx[2] = anobia[t];
 	    xx[3] = anobib[t];
 	    xx[14] = 12000 * 1;
-	    if (anotm[t] >= 0)
+	    if (MultiplayerShouldUpdateWorld() && anotm[t] >= 0)
 		anotm[t]--;
 	    if (xx[0] + xx[2] >= -xx[14] && xx[0] <= fxmax + xx[14]
 		&& xx[1] + xx[3] >= -10 - 9000 && xx[1] <= fymax + 20000) {
-		aacta[t] = 0;
+		if (MultiplayerShouldUpdateWorld()) {
+		    aacta[t] = 0;
 		aactb[t] = 0;
 
 		xx[10] = 0;
@@ -3903,6 +3891,7 @@ break;
 			abrocktm[t] = 0;
 		    }
 		}		//abrocktm[t]>0
+		} // end shared enemy AI update
 
 //プレイヤーからの判定
 		xx[0] = 250;
@@ -4291,7 +4280,8 @@ if (atype[t]==133){msoubi=4;}
 		}		//(ma
 
 	    } else {
-		aa[t] = -9000000;
+		if (MultiplayerShouldUpdateWorld())
+		    aa[t] = -9000000;
 	    }
 
 	}			//t
@@ -4299,7 +4289,7 @@ if (atype[t]==133){msoubi=4;}
 //スクロール
 //xx[0]=xx[0];
 //x
-	if (kscroll != 1 && kscroll != 2) {
+	if (MultiplayerGetPlayerCount() == 1 && kscroll != 1 && kscroll != 2) {
 	    xx[2] = mascrollmax;
 	    xx[3] = 0;
 	    xx[1] = xx[2];
@@ -4481,19 +4471,56 @@ if (atype[t]==133){msoubi=4;}
 
     }				//100
 
-//描画
-    rpaint();
+} // MainprogramPlayerPass()
 
-//30-fps
-    xx[0] = 30;
-    if (CheckHitKey(KEY_INPUT_SPACE) == 1) {
-	xx[0] = 60;
+void Mainprogram()
+{
+    MultiplayerInitialize();
+    long frameStart = long(GetNowCount());
+
+    if (mainZ == 100)
+        MultiplayerHandleTitleInput();
+
+    if (mainZ != 1 || tmsgtype != 0) {
+        multiplayerPlayerIndex = 0;
+        multiplayerWorldUpdatePass = 1;
+        MainprogramPlayerPass();
+    } else {
+        int playerCount = MultiplayerGetPlayerCount();
+        bool initializePlayers = (zxon == 0);
+
+        for (int player = 0; player < playerCount; ++player) {
+            multiplayerPlayerIndex = player;
+            multiplayerWorldUpdatePass = (player == 0) ? 1 : 0;
+            if (!(initializePlayers && player == 0))
+                MultiplayerLoadPlayer(player);
+
+            MainprogramPlayerPass();
+            MultiplayerSavePlayer(player);
+            if (initializePlayers && player == 0)
+                MultiplayerCopyPlayerZeroToOthers();
+
+            if (mainZ != 1)
+                break;
+        }
+
+        if (playerCount > 1 && mainZ == 1) {
+            if (MultiplayerAllPlayersDead()) {
+                zxon = 0;
+                mainZ = 10;
+                maintm = 0;
+            } else {
+                MultiplayerUpdateSharedCamera();
+            }
+        }
     }
-    wait2(stime, long (GetNowCount()), 1000 / xx[0]);
 
-//wait(20);
-
-}				//Mainprogram()
+    multiplayerPlayerIndex = 0;
+    multiplayerWorldUpdatePass = 1;
+    rpaint();
+    int targetFps = CheckHitKey(KEY_INPUT_SPACE) ? 60 : 30;
+    wait2(frameStart, long(GetNowCount()), 1000 / targetFps);
+}
 
 void tekizimen()
 {
