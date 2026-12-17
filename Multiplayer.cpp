@@ -5,8 +5,6 @@ MultiplayerPlayerState multiplayerPlayerStates[MULTIPLAYER_MAX_PLAYERS];
 int multiplayerPlayerCount = 1;
 int multiplayerPlayerIndex = 0;
 int multiplayerWorldUpdatePass = 1;
-int multiplayerBatchRendering = 0;
-bool multiplayerRenderThisPass = true;
 
 static SDL_Joystick* multiplayerControllers[MULTIPLAYER_MAX_PLAYERS] = { 0 };
 static bool multiplayerInputInitialized = false;
@@ -88,11 +86,6 @@ bool MultiplayerShouldUpdateWorld()
     return multiplayerWorldUpdatePass != 0;
 }
 
-bool MultiplayerIsBatchRendering()
-{
-    return multiplayerBatchRendering != 0;
-}
-
 int MultiplayerGetPlayerCount()
 {
     return multiplayerPlayerCount;
@@ -120,7 +113,7 @@ void MultiplayerHandleTitleInput()
 bool MultiplayerAllPlayersDead()
 {
     for (int i = 0; i < multiplayerPlayerCount; ++i) {
-        if (multiplayerPlayerStates[i].mtype != 200)
+        if (multiplayerPlayerStates[i].mtype != 200 || multiplayerPlayerStates[i].mtm < 100)
             return false;
     }
     return true;
@@ -174,7 +167,7 @@ void MultiplayerUpdateSharedCamera()
     if (cameraY < 0) cameraY = 0;
     fx = cameraX;
     fy = cameraY;
-    fzx = ma;
+    fzx = fx;
 }
 
 static SDL_Joystick* CurrentPlayerJoystick()
