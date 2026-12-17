@@ -17,6 +17,7 @@ extern int multiplayerPlayerCount;
 extern int multiplayerPlayerIndex;
 extern int multiplayerWorldUpdatePass;
 extern int multiplayerBatchRendering;
+extern bool multiplayerRenderThisPass;
 
 void MultiplayerInitialize();
 void MultiplayerResetPlayerStates();
@@ -29,6 +30,7 @@ int MultiplayerGetPlayerCount();
 void MultiplayerSetPlayerCount(int count);
 void MultiplayerHandleTitleInput();
 bool MultiplayerAllPlayersDead();
+void MultiplayerUpdateSharedCamera();
 void MultiplayerGetSharedCameraTarget(int* cameraX, int* cameraY);
 bool MultiplayerInputLeft();
 bool MultiplayerInputRight();
