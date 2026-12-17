@@ -42,6 +42,6 @@ jobs:
             mingw-w64-ucrt-x86_64-SDL_mixer
             mingw-w64-ucrt-x86_64-SDL_ttf
       - name: Build Windows executable
-        run: make clean && make
+        run: mingw32-make clean && mingw32-make
       - name: Verify Windows executable
         run: test -f SyobonAction.exe
