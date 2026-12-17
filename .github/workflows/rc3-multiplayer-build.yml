@@ -1,0 +1,25 @@
+name: RC3 multiplayer build check
+
+on:
+  push:
+    branches:
+      - multiplayer/shared-player-engine-v1
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-22.04
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+      - name: Install SDL 1.2 development libraries
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            libsdl1.2-dev \
+            libsdl-image1.2-dev \
+            libsdl-mixer1.2-dev \
+            libsdl-ttf2.0-dev \
+            libsdl-gfx1.2-dev
+      - name: Build
+        run: make clean && make
