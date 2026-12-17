@@ -19,3 +19,29 @@ jobs:
         run: make clean && make
       - name: Report executable
         run: file SyobonAction
+
+  build-windows:
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: msys2 {0}
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v5
+      - name: Set up MSYS2 UCRT64
+        uses: msys2/setup-msys2@v2
+        with:
+          msystem: UCRT64
+          update: true
+          install: >-
+            mingw-w64-ucrt-x86_64-gcc
+            mingw-w64-ucrt-x86_64-make
+            mingw-w64-ucrt-x86_64-SDL
+            mingw-w64-ucrt-x86_64-SDL_gfx
+            mingw-w64-ucrt-x86_64-SDL_image
+            mingw-w64-ucrt-x86_64-SDL_mixer
+            mingw-w64-ucrt-x86_64-SDL_ttf
+      - name: Build Windows executable
+        run: make clean && make
+      - name: Verify Windows executable
+        run: test -f SyobonAction.exe
