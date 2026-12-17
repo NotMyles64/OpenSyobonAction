@@ -2799,15 +2799,15 @@ if (mtm==250)end();
 	}			//壁
 
 //キー入力初期化
-//for (t=    if (syobonPlayerCount > 1 && mainZ == 1 && zxon == 1) {
+//for (t=0;t<=6;t++)
+	actaon[0] = 0;
+	actaon[4] = 0;
+
+    if (syobonPlayerCount > 1 && mainZ == 1 && zxon == 1) {
         int mpPlayer;
         for (mpPlayer = 1; mpPlayer < syobonPlayerCount; ++mpPlayer)
             MultiplayerRunOriginalPlayerPhase(mpPlayer, 0);
     }
-
-0;t<=6;t++)
-	actaon[0] = 0;
-	actaon[4] = 0;
 
 //リフト
 	for (t = 0; t < srmax; t++) {
