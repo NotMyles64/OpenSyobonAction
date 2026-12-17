@@ -59,7 +59,6 @@ void MultiplayerLoadPlayer(int player)
     for (int i = 0; i < 7; ++i)
         actaon[i] = p.actaon[i];
     mmsgtm = p.mmsgtm; mmsgtype = p.mmsgtype;
-    fx = p.fx; fy = p.fy; fzx = p.fzx; fzy = p.fzy;
 }
 
 void MultiplayerSavePlayer(int player)
@@ -81,7 +80,6 @@ void MultiplayerSavePlayer(int player)
     for (int i = 0; i < 7; ++i)
         p.actaon[i] = actaon[i];
     p.mmsgtm = mmsgtm; p.mmsgtype = mmsgtype;
-    p.fx = fx; p.fy = fy; p.fzx = fzx; p.fzy = fzy;
 }
 
 bool MultiplayerShouldUpdateWorld()
@@ -127,30 +125,52 @@ bool MultiplayerAllPlayersDead()
     return true;
 }
 
-void MultiplayerGetViewport(int player, int count, SDL_Rect* rect)
+void MultiplayerGetSharedCameraTarget(int* cameraX, int* cameraY)
 {
-    if (!rect)
+    if (!cameraX || !cameraY)
         return;
 
-    int columns = 1;
-    int rows = 1;
-    if (count == 2) {
-        columns = 2;
-        rows = 1;
-    } else if (count <= 4) {
-        columns = 2;
-        rows = 2;
-    } else {
-        columns = 4;
-        rows = 2;
+    bool found = false;
+    int left = 0;
+    int right = 0;
+    int top = 0;
+    int bottom = 0;
+
+    // Dead players do not pull the shared camera away from the survivors.
+    for (int i = 0; i < multiplayerPlayerCount; ++i) {
+        const MultiplayerPlayerState& p = multiplayerPlayerStates[i];
+        if (p.mtype == 200 || p.mhp <= 0)
+            continue;
+
+        int playerLeft = p.ma;
+        int playerRight = p.ma + p.mnobia;
+        int playerTop = p.mb;
+        int playerBottom = p.mb + p.mnobib;
+
+        if (!found) {
+            left = playerLeft;
+            right = playerRight;
+            top = playerTop;
+            bottom = playerBottom;
+            found = true;
+        } else {
+            if (playerLeft < left) left = playerLeft;
+            if (playerRight > right) right = playerRight;
+            if (playerTop < top) top = playerTop;
+            if (playerBottom > bottom) bottom = playerBottom;
+        }
     }
 
-    int cellWidth = 480 / columns;
-    int cellHeight = 420 / rows;
-    rect->x = (player % columns) * cellWidth;
-    rect->y = (player / columns) * cellHeight;
-    rect->w = (player == columns - 1) ? 480 - rect->x : cellWidth;
-    rect->h = (player / columns == rows - 1) ? 420 - rect->y : cellHeight;
+    // If every player is dead, leave the last camera position unchanged.
+    if (!found)
+        return;
+
+    // 480x420 is the original game's logical view size.
+    *cameraX = (left + right) / 2 - 24000;
+    *cameraY = (top + bottom) / 2 - 21000;
+
+    if (*cameraX < 0) *cameraX = 0;
+    if (*cameraY < 0) *cameraY = 0;
 }
 
 static SDL_Joystick* CurrentPlayerJoystick()
