@@ -2108,7 +2108,8 @@ if (mtm==250)end();
 			if (txtype[t] == 1) {
 			    if (xx[17] == 1) {
 				if (redMushroomChaos) {
-				    ot(oto[8]); ttype[t] = 3; abrocktm[aco] = 16;
+				    ot(oto[8]);
+				    ttype[t] = 3;
 				    ayobi(ta[t], tb[t], 0, 0, 0, 100, 0);
 				} else if (ma + mnobia > xx[8] - 400
 					   && ma < xx[8] + xx[1] / 2 - 1500) ta[t] += 3000;
@@ -2116,11 +2117,10 @@ if (mtm==250)end();
 					 && ma < xx[8] + xx[1]) ta[t] -= 3000;
 			    }
 			}
-			}
 
 			if (xx[17] == 1 && txtype[t] == 0) {
 			    if (redMushroomChaos) {
-				ot(oto[8]); abrocktm[aco] = 16;
+				ot(oto[8]);
 				ayobi(ta[t], tb[t], 0, 0, 0, 100, 0);
 			    } else {
 				ot(oto[4]);
