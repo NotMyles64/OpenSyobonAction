@@ -8,29 +8,54 @@ static bool widescreenMode = false;
 static bool fullscreenMode = false;
 static bool previousF4 = false;
 static bool previousF5 = false;
+static SDL_Surface* displayScreen = NULL;
 extern int fxmax;
 extern int fymax;
+
+static SDL_Surface* CreateLogicalScreen(int width, int height, SDL_PixelFormat* format)
+{
+    return SDL_CreateRGBSurface(SDL_SWSURFACE, width, height,
+                                format->BitsPerPixel,
+                                format->Rmask, format->Gmask,
+                                format->Bmask, format->Amask);
+}
+
 static void ApplyDisplayMode()
 {
-    int width = widescreenMode ? 640 : 480;
-    int height = 420;
+    const int logicalWidth = widescreenMode ? 640 : 480;
+    const int logicalHeight = 420;
+    int displayWidth = logicalWidth;
+    int displayHeight = logicalHeight;
     Uint32 flags = SDL_SWSURFACE | SDL_DOUBLEBUF;
+
     if (fullscreenMode) {
         const SDL_VideoInfo* info = SDL_GetVideoInfo();
         if (info) {
-            width = info->current_w;
-            height = info->current_h;
+            displayWidth = info->current_w;
+            displayHeight = info->current_h;
         }
         flags |= SDL_FULLSCREEN;
     }
-    SDL_Surface* newScreen = SDL_SetVideoMode(width, height, 32, flags);
-    if (newScreen) {
-        screen = newScreen;
-        fxmax = width * 100;
-        fymax = height * 100;
-    } else {
+
+    SDL_Surface* newDisplay = SDL_SetVideoMode(displayWidth, displayHeight, 32, flags);
+    if (!newDisplay) {
         fprintf(stderr, "Unable to change display mode: %s\\n", SDL_GetError());
+        return;
     }
+
+    SDL_Surface* newLogical = CreateLogicalScreen(logicalWidth, logicalHeight,
+                                                   newDisplay->format);
+    if (!newLogical) {
+        fprintf(stderr, "Unable to create game surface: %s\\n", SDL_GetError());
+        displayScreen = newDisplay;
+        return;
+    }
+
+    if (screen) SDL_FreeSurface(screen);
+    screen = newLogical;
+    displayScreen = newDisplay;
+    fxmax = logicalWidth * 100;
+    fymax = logicalHeight * 100;
 }
 void deinit();
 int DxLib_Init()
@@ -43,13 +68,19 @@ int DxLib_Init()
 	return -1;
     }
 
-    if (!
-	(screen =
-	 SDL_SetVideoMode(480, 420, 32,
-			  SDL_SWSURFACE | SDL_DOUBLEBUF))) {
-	SDL_Quit();
-	return -1;
+    displayScreen = SDL_SetVideoMode(480, 420, 32,
+                                      SDL_SWSURFACE | SDL_DOUBLEBUF);
+    if (!displayScreen) {
+        SDL_Quit();
+        return -1;
     }
+    screen = CreateLogicalScreen(480, 420, displayScreen->format);
+    if (!screen) {
+        SDL_Quit();
+        return -1;
+    }
+    fxmax = 48000;
+    fymax = 42000;
 
     SDL_WM_SetCaption("Syobon Action (しょぼんのアクション)",
 		      NULL);
@@ -85,8 +116,30 @@ int DxLib_Init()
     return 0;
 }
 
-//Main screen
+// Main render target (logical game resolution).
 SDL_Surface *screen;
+
+// Present the logical game image scaled proportionally into the window/display.
+void ScreenFlip()
+{
+    if (!screen || !displayScreen) return;
+
+    SDL_FillRect(displayScreen, NULL,
+                 SDL_MapRGB(displayScreen->format, 0, 0, 0));
+
+    double scaleX = (double)displayScreen->w / (double)screen->w;
+    double scaleY = (double)displayScreen->h / (double)screen->h;
+    double scale = scaleX < scaleY ? scaleX : scaleY;
+
+    SDL_Rect destination;
+    destination.w = (Uint16)(screen->w * scale);
+    destination.h = (Uint16)(screen->h * scale);
+    destination.x = (Sint16)((displayScreen->w - destination.w) / 2);
+    destination.y = (Sint16)((displayScreen->h - destination.h) / 2);
+
+    SDL_SoftStretch(screen, NULL, displayScreen, &destination);
+    SDL_Flip(displayScreen);
+}
 
 //Fonts
 byte fontsize = 0;
@@ -170,7 +223,8 @@ void UpdateKeys()
 	}
     }
 
-    // F4 toggles fullscreen. F5 widens the actual game viewport to 640x420.
+    // F4 scales the logical game view to fullscreen without changing its aspect ratio.
+    // F5 changes the logical game view from 480x420 to 640x420.
     bool f4 = keysHeld[SDLK_F4];
     bool f5 = keysHeld[SDLK_F5];
     if (f4 && !previousF4) {
