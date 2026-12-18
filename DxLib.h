@@ -88,6 +88,7 @@ byte WaitKey();
 
 #define DrawGraph(a, b, mx, z) DrawGraphZ(a, b, mx)
 void DrawGraphZ(int a, int b, SDL_Surface * mx);
+void DrawExtendGraphZ(int x, int y, int width, int height, SDL_Surface * mx);
 
 #define DrawTurnGraph(a, b, mx, z) DrawTurnGraphZ(a, b, mx)
 void DrawTurnGraphZ(int a, int b, SDL_Surface * mx);
