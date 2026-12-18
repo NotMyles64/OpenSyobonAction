@@ -302,6 +302,11 @@ void DrawExtendGraphZ(int x, int y, int width, int height, SDL_Surface * mx, int
         mx->format->Bmask, mx->format->Amask);
     if (!scaled) return;
     SDL_SoftStretch(mx, NULL, scaled, NULL);
+
+    // Preserve the source sprite's cyan transparency after scaling.
+    // SDL_SoftStretch copies pixels but does not copy the color key.
+    SDL_SetColorKey(scaled, SDL_SRCCOLORKEY,
+        SDL_MapRGB(scaled->format, 153, 255, 255));
     if (mx->flags & SDL_SRCALPHA)
         SDL_SetAlpha(scaled, SDL_SRCALPHA, mx->format->alpha);
     if (flip == 0) DrawGraphZ(x, y, scaled);
