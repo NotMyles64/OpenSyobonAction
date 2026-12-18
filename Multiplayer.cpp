@@ -169,14 +169,13 @@ void MultiplayerUpdateSharedCamera()
     if (!found)
         return;
 
-    // 480x420 is the original game's logical view size.
+    // Follow the group horizontally, but keep the camera locked to its
+    // existing vertical position so it never bobs up and down.
     cameraX = (left + right) / 2 - 24000;
-    cameraY = (top + bottom) / 2 - 21000;
 
     if (cameraX < 0) cameraX = 0;
-    if (cameraY < 0) cameraY = 0;
     fx = cameraX;
-    fy = cameraY;
+    // fy intentionally remains unchanged (steady Y-axis).
     fzx = fx;
 }
 
