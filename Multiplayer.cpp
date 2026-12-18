@@ -171,7 +171,7 @@ void MultiplayerUpdateSharedCamera()
 
     // Follow the group horizontally, but keep the camera locked to its
     // existing vertical position so it never bobs up and down.
-    cameraX = (left + right) / 2 - 24000;
+    cameraX = (left + right) / 2 - fxmax / 2;
 
     if (cameraX < 0) cameraX = 0;
     fx = cameraX;
