@@ -4499,7 +4499,8 @@ if (atype[t]==133){msoubi=4;}
 	    over = 1;
 	}
 //if (CheckHitKeyAll() == 0){end();}
-	if (CheckHitKey(KEY_INPUT_RETURN) == 1) {
+	// Accept both the main Enter key and the numeric keypad Enter key.
+	if (CheckHitKey(KEY_INPUT_RETURN) == 1 || CheckHitKey(SDLK_KP_ENTER) == 1) {
 	    xx[0] = 1;
 	}
 //if (CheckHitKey(KEY_INPUT_SPACE)==1){xx[0]=1;}
