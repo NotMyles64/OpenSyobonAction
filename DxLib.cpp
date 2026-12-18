@@ -4,10 +4,12 @@ SDL_Joystick* joystick;
 
 bool keysHeld[SDLK_LAST];
 bool sound = true;
-static bool widescreenMode = false;
+static int aspectRatioMode = 1; // 0=1:1, 1=4:3, 2=16:9, 3=2:1
 static bool fullscreenMode = false;
 static bool previousF4 = false;
 static bool previousF5 = false;
+static bool previousEnter = false;
+bool redMushroomChaos = false;
 static SDL_Surface* displayScreen = NULL;
 extern int fxmax;
 extern int fymax;
@@ -20,10 +22,21 @@ static SDL_Surface* CreateLogicalScreen(int width, int height, SDL_PixelFormat* 
                                 format->Bmask, format->Amask);
 }
 
+static void GetLogicalResolution(int* width, int* height)
+{
+    switch (aspectRatioMode) {
+    case 0: *width = 480; *height = 480; break; // 1:1
+    case 1: *width = 560; *height = 420; break; // 4:3
+    case 2: *width = 672; *height = 378; break; // 16:9
+    default: *width = 840; *height = 420; break; // 2:1
+    }
+}
+
 static void ApplyDisplayMode()
 {
-    const int logicalWidth = widescreenMode ? 640 : 480;
-    const int logicalHeight = 420;
+    int logicalWidth = 560;
+    int logicalHeight = 420;
+    GetLogicalResolution(&logicalWidth, &logicalHeight);
     int displayWidth = logicalWidth;
     int displayHeight = logicalHeight;
     Uint32 flags = SDL_SWSURFACE | SDL_DOUBLEBUF;
@@ -68,18 +81,18 @@ int DxLib_Init()
 	return -1;
     }
 
-    displayScreen = SDL_SetVideoMode(480, 420, 32,
+    displayScreen = SDL_SetVideoMode(560, 420, 32,
                                       SDL_SWSURFACE | SDL_DOUBLEBUF);
     if (!displayScreen) {
         SDL_Quit();
         return -1;
     }
-    screen = CreateLogicalScreen(480, 420, displayScreen->format);
+    screen = CreateLogicalScreen(560, 420, displayScreen->format);
     if (!screen) {
         SDL_Quit();
         return -1;
     }
-    fxmax = 48000;
+    fxmax = 56000;
     fymax = 42000;
 
     SDL_WM_SetCaption("Syobon Action (しょぼんのアクション)",
@@ -223,20 +236,25 @@ void UpdateKeys()
 	}
     }
 
-    // F4 scales the logical game view to fullscreen without changing its aspect ratio.
-    // F5 changes the logical game view from 480x420 to 640x420.
+    // F4 toggles fullscreen. F5 cycles through four logical aspect ratios.
     bool f4 = keysHeld[SDLK_F4];
     bool f5 = keysHeld[SDLK_F5];
+    bool enter = keysHeld[SDLK_RETURN];
+
+    // Secret combo: hold M and press Enter to enable red-mushroom chaos.
+    if (enter && !previousEnter && keysHeld[SDLK_m])
+        redMushroomChaos = true;
     if (f4 && !previousF4) {
         fullscreenMode = !fullscreenMode;
         ApplyDisplayMode();
     }
     if (f5 && !previousF5) {
-        widescreenMode = !widescreenMode;
+        aspectRatioMode = (aspectRatioMode + 1) % 4;
         ApplyDisplayMode();
     }
     previousF4 = f4;
     previousF5 = f5;
+    previousEnter = enter;
 }
 
 byte ProcessMessage()
