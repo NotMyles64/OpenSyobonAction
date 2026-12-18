@@ -217,8 +217,7 @@ bool MultiplayerInputLeft()
     if (multiplayerPlayerIndex == 0) {
         return CheckHitKey(KEY_INPUT_LEFT) != 0;
     }
-    if (multiplayerPlayerIndex == 1)
-        return JoystickAxisLeft(CurrentPlayerJoystick());
+    return JoystickAxisLeft(CurrentPlayerJoystick());
 }
 
 bool MultiplayerInputRight()
@@ -226,8 +225,7 @@ bool MultiplayerInputRight()
     if (multiplayerPlayerIndex == 0) {
         return CheckHitKey(KEY_INPUT_RIGHT) != 0;
     }
-    if (multiplayerPlayerIndex == 1)
-        return JoystickAxisRight(CurrentPlayerJoystick());
+    return JoystickAxisRight(CurrentPlayerJoystick());
 }
 
 bool MultiplayerInputDown()
@@ -235,8 +233,7 @@ bool MultiplayerInputDown()
     if (multiplayerPlayerIndex == 0) {
         return CheckHitKey(KEY_INPUT_DOWN) != 0;
     }
-    if (multiplayerPlayerIndex == 1)
-        return JoystickAxisDown(CurrentPlayerJoystick());
+    return JoystickAxisDown(CurrentPlayerJoystick());
 }
 
 bool MultiplayerInputJump()
@@ -244,6 +241,5 @@ bool MultiplayerInputJump()
     if (multiplayerPlayerIndex == 0) {
         return CheckHitKey(KEY_INPUT_Z) || CheckHitKey(KEY_INPUT_UP);
     }
-    if (multiplayerPlayerIndex == 1)
-        return JoystickJump(CurrentPlayerJoystick());
+    return JoystickJump(CurrentPlayerJoystick());
 }
