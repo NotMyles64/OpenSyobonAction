@@ -2067,7 +2067,7 @@ if (mtm==250)end();
 			}
 		    }
 //剣とってクリア
-		    if (ttype[t] == 140 && multiplayerPlayerIndex == 0) {
+		    if (ttype[t] == 140) {
 			if (mb >
 			    xx[9] - xx[0] * 2 - 2000
 			    && mb <
@@ -2430,21 +2430,19 @@ if (mtm==250)end();
 
 //おちるブロック
 		    if (stype[t] == 51) {
-			if (ma + mnobia >
-			    xx[8] + xx[0] + 3000
+			if (multiplayerPlayerIndex == 0
+			    && ma + mnobia > xx[8] + xx[0] + 3000
 			    && ma < xx[8] + sc[t] - xx[0]
-			    && mb + mnobib >
-			    xx[9] + 3000 && sgtype[t] == 0) {
+			    && mb + mnobib > xx[9] + 3000 && sgtype[t] == 0) {
 			    if (sxtype[t] == 0) {
 				sgtype[t] = 1;
 				sr[t] = 0;
 			    }
 			}
-			if (ma + mnobia >
-			    xx[8] + xx[0] + 1000
+			if (multiplayerPlayerIndex == 0
+			    && ma + mnobia > xx[8] + xx[0] + 1000
 			    && ma < xx[8] + sc[t] - xx[0]
-			    && mb + mnobib >
-			    xx[9] + 3000 && sgtype[t] == 0) {
+			    && mb + mnobib > xx[9] + 3000 && sgtype[t] == 0) {
 			    if ((sxtype[t] == 10)
 				&& sgtype[t] == 0) {
 				sgtype[t] = 1;
@@ -2496,11 +2494,10 @@ if (mtm==250)end();
 		    }
 //おちるブロック2
 		    if (stype[t] == 52) {
-			if (sgtype[t] == 0
-			    && ma + mnobia >
-			    xx[8] + xx[0] + 2000
-			    && ma <
-			    xx[8] + sc[t] - xx[0] - 2500
+			if (multiplayerPlayerIndex == 0
+			    && sgtype[t] == 0
+			    && ma + mnobia > xx[8] + xx[0] + 2000
+			    && ma < xx[8] + sc[t] - xx[0] - 2500
 			    && mb + mnobib > xx[9] - 3000) {
 			    sgtype[t] = 1;
 			    sr[t] = 0;
