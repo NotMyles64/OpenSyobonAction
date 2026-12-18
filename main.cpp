@@ -4356,7 +4356,7 @@ if (atype[t]==133){msoubi=4;}
 //if (xx[3]==1){if (tyuukan==1)tyuukan=1;}
 	}			//kscroll
 
-    }				//if (mainZ==1){
+    // The mainZ==1 section has already closed above; keep the player pass open.
 
 //スタッフロール
     if (mainZ == 2) {
