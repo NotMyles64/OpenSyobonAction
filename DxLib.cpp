@@ -4,6 +4,25 @@ SDL_Joystick* joystick;
 
 bool keysHeld[SDLK_LAST];
 bool sound = true;
+static bool widescreenMode = false;
+static bool fullscreenMode = false;
+static bool previousF4 = false;
+static bool previousF5 = false;
+extern int fxmax;
+static void ApplyDisplayMode()
+{
+    int width = widescreenMode ? 640 : 480;
+    int height = 420;
+    Uint32 flags = SDL_SWSURFACE | SDL_DOUBLEBUF;
+    if (fullscreenMode) flags |= SDL_FULLSCREEN;
+    SDL_Surface* newScreen = SDL_SetVideoMode(width, height, 32, flags);
+    if (newScreen) {
+        screen = newScreen;
+        fxmax = width * 100;
+    } else {
+        fprintf(stderr, "Unable to change display mode: %s\\n", SDL_GetError());
+    }
+}
 void deinit();
 int DxLib_Init()
 {
@@ -17,8 +36,7 @@ int DxLib_Init()
 
     if (!
 	(screen =
-	 SDL_SetVideoMode(480 /*(int)fmax/100 */ ,
-			  420 /*(int)fymax/100 */ , 32,
+	 SDL_SetVideoMode(480, 420, 32,
 			  SDL_SWSURFACE | SDL_DOUBLEBUF))) {
 	SDL_Quit();
 	return -1;
@@ -142,6 +160,20 @@ void UpdateKeys()
 	    break;
 	}
     }
+
+    // F4 toggles fullscreen. F5 widens the actual game viewport to 640x420.
+    bool f4 = keysHeld[SDLK_F4];
+    bool f5 = keysHeld[SDLK_F5];
+    if (f4 && !previousF4) {
+        fullscreenMode = !fullscreenMode;
+        ApplyDisplayMode();
+    }
+    if (f5 && !previousF5) {
+        widescreenMode = !widescreenMode;
+        ApplyDisplayMode();
+    }
+    previousF4 = f4;
+    previousF5 = f5;
 }
 
 byte ProcessMessage()
