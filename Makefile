@@ -1,15 +1,25 @@
-SyobonAction:main.o loadg.o DxLib.o Multiplayer.o
-	g++ main.o loadg.o DxLib.o Multiplayer.o -o SyobonAction `sdl-config --libs` -lSDL_gfx -lSDL_image -lSDL_mixer -lSDL_ttf -lm
+CXX := g++
+CXXFLAGS := -O2 -Wall $(shell sdl-config --cflags)
+SDL_LIBS := $(shell sdl-config --libs)
 
-main.o:main.cpp main.h Multiplayer.h DxLib.h
-	gcc -c main.cpp
-loadg.o:loadg.cpp main.h DxLib.h
-	gcc -c loadg.cpp
-DxLib.o:DxLib.cpp DxLib.h joyconfig.h
-	gcc -c DxLib.cpp
-Multiplayer.o:Multiplayer.cpp Multiplayer.h DxLib.h joyconfig.h
-	gcc -c Multiplayer.cpp
+TARGET := SyobonAction
+OBJECTS := main.o loadg.o DxLib.o Multiplayer.o
+
+$(TARGET): $(OBJECTS)
+	$(CXX) $(OBJECTS) -o $(TARGET) $(SDL_LIBS) -lSDL_gfx -lSDL_image -lSDL_mixer -lSDL_ttf -lm
+
+main.o: main.cpp main.h Multiplayer.h DxLib.h
+	$(CXX) $(CXXFLAGS) -c main.cpp -o main.o
+
+loadg.o: loadg.cpp main.h DxLib.h
+	$(CXX) $(CXXFLAGS) -c loadg.cpp -o loadg.o
+
+DxLib.o: DxLib.cpp DxLib.h joyconfig.h
+	$(CXX) $(CXXFLAGS) -c DxLib.cpp -o DxLib.o
+
+Multiplayer.o: Multiplayer.cpp Multiplayer.h DxLib.h joyconfig.h
+	$(CXX) $(CXXFLAGS) -c Multiplayer.cpp -o Multiplayer.o
 
 .PHONY: clean
 clean:
-	rm -f main.o loadg.o DxLib.o Multiplayer.o SyobonAction SyobonAction.exe
+	rm -f $(OBJECTS) $(TARGET) $(TARGET).exe
