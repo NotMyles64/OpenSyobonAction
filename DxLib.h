@@ -19,6 +19,7 @@
 #define byte unsigned char
 
 void ScreenFlip();
+extern bool redMushroomChaos;
 #define GetNowCount() SDL_GetTicks()
 
 //UNIMPLEMENTED - macro substitution
