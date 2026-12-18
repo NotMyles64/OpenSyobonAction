@@ -111,12 +111,21 @@ int DxLib_Init()
 	return -1;
     }
 
+    // Initialize SDL_mixer's OGG Vorbis decoder before loading any .ogg files.
+    if (sound) {
+        int mixerCodecs = Mix_Init(MIX_INIT_OGG);
+        if ((mixerCodecs & MIX_INIT_OGG) == 0) {
+            fprintf(stderr, "Warning: SDL_mixer OGG support unavailable: %s\\n",
+                    Mix_GetError());
+        }
+    }
+
     //Audio Rate, Audio Format, Audio Channels, Audio Buffers
 #define AUDIO_CHANNELS 2
     if (sound && Mix_OpenAudio(22050, AUDIO_S16SYS, AUDIO_CHANNELS, 1024)) {
-        fprintf(stderr, "Unable to init SDL_mixer: %s\n", Mix_GetError());
+        fprintf(stderr, "Unable to init SDL_mixer: %s\\n", Mix_GetError());
         sound = false;
-        }
+    }
     //Try to get a joystick
     joystick = SDL_JoystickOpen(0);
 
