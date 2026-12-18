@@ -2067,7 +2067,7 @@ if (mtm==250)end();
 			}
 		    }
 //剣とってクリア
-		    if (ttype[t] == 140) {
+		    if (ttype[t] == 140 && multiplayerPlayerIndex == 0) {
 			if (mb >
 			    xx[9] - xx[0] * 2 - 2000
 			    && mb <
@@ -4043,7 +4043,8 @@ break;
 		    && ma < xx[8] + anobia[t] - xx[4]
 		    && mb < xx[9] + anobib[t] + xx[15]
 		    && mb + mnobib > xx[9] + anobib[t] - xx[0] + xx[16]
-		    && anotm[t] <= 0 && abrocktm[t] <= 0) {
+		    && anotm[t] <= 0 && abrocktm[t] <= 0
+		    && (multiplayerPlayerIndex == 0 || (atype[t] != 9 && atype[t] != 10))) {
 		    if (mmutekion == 1) {
 			aa[t] = -9000000;
 		    }
@@ -4211,6 +4212,27 @@ break;
 			    mmsgtm = 30;
 			    mmsgtype = 1;
 			    ot(oto[9]);
+			    if (redMushroomChaos) {
+				MultiplayerPlayerState& growthState =
+				    multiplayerPlayerStates[multiplayerPlayerIndex];
+				if (growthState.mushroomGrowth < 18000) {
+				    growthState.mushroomGrowth += 1500;
+				    mnobia += 1500;
+				    mnobib += 1500;
+				    ma -= 750;
+				    mb -= 1500;
+				}
+				if (mnobib >= 18000 && !growthState.mushroomBurstTriggered) {
+				    growthState.mushroomBurstTriggered = 1;
+				    for (int block = 0; block < tmax; ++block) {
+					if (ttype[block] != 3 && ttype[block] < 1000
+					    && ta[block] >= 0
+					    && abs(ta[block] - (ma + fx)) <= 12 * 3000) {
+					    brockbreak(block);
+					}
+				    }
+				}
+			    }
 			}
 			if (atype[t] == 100 && axtype[t] == 1) {
 			    mmsgtm = 30;
