@@ -9,16 +9,25 @@ static bool fullscreenMode = false;
 static bool previousF4 = false;
 static bool previousF5 = false;
 extern int fxmax;
+extern int fymax;
 static void ApplyDisplayMode()
 {
     int width = widescreenMode ? 640 : 480;
     int height = 420;
     Uint32 flags = SDL_SWSURFACE | SDL_DOUBLEBUF;
-    if (fullscreenMode) flags |= SDL_FULLSCREEN;
+    if (fullscreenMode) {
+        const SDL_VideoInfo* info = SDL_GetVideoInfo();
+        if (info) {
+            width = info->current_w;
+            height = info->current_h;
+        }
+        flags |= SDL_FULLSCREEN;
+    }
     SDL_Surface* newScreen = SDL_SetVideoMode(width, height, 32, flags);
     if (newScreen) {
         screen = newScreen;
         fxmax = width * 100;
+        fymax = height * 100;
     } else {
         fprintf(stderr, "Unable to change display mode: %s\\n", SDL_GetError());
     }
