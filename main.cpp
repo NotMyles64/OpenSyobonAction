@@ -4223,7 +4223,7 @@ break;
 				    ma -= 750;
 				    mb -= 1500;
 				}
-				if (mnobib >= 18000 && !growthState.mushroomBurstTriggered) {
+				if (growthState.mushroomGrowth >= 18000 && !growthState.mushroomBurstTriggered) {
 				    growthState.mushroomBurstTriggered = 1;
 				    for (int block = 0; block < tmax; ++block) {
 					if (ttype[block] != 3 && ttype[block] < 1000
