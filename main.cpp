@@ -1413,7 +1413,10 @@ if (mc>=800 || mc<=-800){md=-1800;}
 	    mtype = 200;
 	    mtm = 0;
 	    Mix_HaltChannel(-1);
-	    Mix_HaltMusic();
+            // In multiplayer, keep the shared BGM running while teammates
+            // are still alive. Mainprogram fades it only after team wipe.
+            if (MultiplayerGetPlayerCount() <= 1)
+                Mix_HaltMusic();
 	    ot(oto[12]);
 	    StopSoundMem(oto[16]);
 	}			//mhp
@@ -4597,6 +4600,8 @@ void Mainprogram()
 
         if (playerCount > 1 && mainZ == 1) {
             if (MultiplayerAllPlayersDead()) {
+                // Fade the shared soundtrack only when the final player is out.
+                Mix_FadeOutMusic(700);
                 zxon = 0;
                 mainZ = 10;
                 maintm = 0;
