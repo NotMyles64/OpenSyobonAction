@@ -1124,7 +1124,7 @@ void rpaint()
 	setcolor(0, 0, 0);
 	str("Enterキーを押せ!!", 240 - 8 * 20 / 2, 250);
     DrawFormatString(130, 285, GetColor(0, 0, 0), "Players: %d  (F2)", MultiplayerGetPlayerCount());
-    DrawFormatString(45, 315, GetColor(0, 0, 0), "P1: Arrows + Z     P2: WASD + W/Space     P3+: Controllers");
+    DrawFormatString(45, 315, GetColor(0, 0, 0), "P1: Arrows + Z   P2: Gamepad 1   P3: Gamepad 2   F4: Fullscreen   F5: Widescreen");
 
     }
     ScreenFlip();
