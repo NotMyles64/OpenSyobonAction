@@ -9,7 +9,7 @@ extern int mzimen, mrzimen, mkasok, mmuki, mmukitm, mjumptm, mkeytm, mcleartm;
 extern int mmutekitm, mmutekion, mztm, mztype;
 extern int actaon[7];
 extern int mmsgtm, mmsgtype;
-extern int fx, fy, fzx;
+extern int fx, fy, fzx, fxmax;
 
 MultiplayerPlayerState multiplayerPlayerStates[MULTIPLAYER_MAX_PLAYERS];
 int multiplayerPlayerCount = 1;
@@ -132,7 +132,6 @@ bool MultiplayerAllPlayersDead()
 void MultiplayerUpdateSharedCamera()
 {
     int cameraX = fx;
-    int cameraY = fy;
 
     bool found = false;
     int left = 0;
