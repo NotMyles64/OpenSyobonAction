@@ -229,13 +229,19 @@ void rpaint()
 	        p.mact = (p.mact == 0) ? 1 : 0;
 	    }
 	    if (p.mmuki == 0) mirror = 1;
+
+	    SDL_Surface *playerSprite = grap[3][0];
 	    if (p.mtype != 200 && p.mtype != 1) {
-	        if (p.mzimen == 1) {
-	            if (p.mact == 0) drawimage(grap[0][0], playerX / 100, playerY / 100);
-	            else drawimage(grap[1][0], playerX / 100, playerY / 100);
-	        } else drawimage(grap[2][0], playerX / 100, playerY / 100);
-	    } else if (p.mtype == 1) drawimage(grap[41][0], playerX / 100, playerY / 100);
-	    else if (p.mtype == 200) drawimage(grap[3][0], playerX / 100, playerY / 100);
+	        if (p.mzimen == 1) playerSprite = p.mact == 0 ? grap[0][0] : grap[1][0];
+	        else playerSprite = grap[2][0];
+	    } else if (p.mtype == 1) playerSprite = grap[41][0];
+	    int visualWidth = p.mnobia / 100;
+	    int visualHeight = p.mnobib / 100;
+	    int visualX = playerX / 100 - (visualWidth - 32) / 2;
+	    int visualY = playerY / 100 + 32 - visualHeight;
+	    if (visualWidth < 1) visualWidth = 1;
+	    if (visualHeight < 1) visualHeight = 1;
+	    DrawExtendGraphZ(visualX, visualY, visualWidth, visualHeight, playerSprite);
 
 	    // Rainbow name tag identifies each character without a marker.
 	    static const int playerColors[8][3] = {
@@ -2101,24 +2107,25 @@ if (mtm==250)end();
 
 			if (txtype[t] == 1) {
 			    if (xx[17] == 1) {
-				if (ma +
-				    mnobia >
-				    xx[8] - 400
-				    && ma < xx[8] + xx[1] / 2 - 1500) {
-				    ta[t] += 3000;
-				} else if (ma + mnobia >= xx[8]
-					   + xx[1]
-					   / 2 - 1500 && ma < xx[8]
-					   + xx[1]) {
-				    ta[t] -= 3000;
-				}
+				if (redMushroomChaos) {
+				    ot(oto[8]); ttype[t] = 3; abrocktm[aco] = 16;
+				    ayobi(ta[t], tb[t], 0, 0, 0, 100, 0);
+				} else if (ma + mnobia > xx[8] - 400
+					   && ma < xx[8] + xx[1] / 2 - 1500) ta[t] += 3000;
+				else if (ma + mnobia >= xx[8] + xx[1] / 2 - 1500
+					 && ma < xx[8] + xx[1]) ta[t] -= 3000;
 			    }
+			}
 			}
 
 			if (xx[17] == 1 && txtype[t] == 0) {
-			    ot(oto[4]);
-			    eyobi(ta[t] + 10, tb[t],
-				  0, -800, 0, 40, 3000, 3000, 0, 16);
+			    if (redMushroomChaos) {
+				ot(oto[8]); abrocktm[aco] = 16;
+				ayobi(ta[t], tb[t], 0, 0, 0, 100, 0);
+			    } else {
+				ot(oto[4]);
+				eyobi(ta[t] + 10, tb[t], 0, -800, 0, 40, 3000, 3000, 0, 16);
+			    }
 			    ttype[t] = 3;
 			}
 		    }		//100
@@ -2228,12 +2235,9 @@ if (mtm==250)end();
 		    if (ttype[t] == 114) {
 			if (xx[17] == 1) {
 			    if (txtype[t] == 0) {
-				ot(oto[8]);
-				ttype[t] = 3;
-				abrocktm[aco] = 16;
-				ayobi(ta[t], tb[t], 0, 0, 0, redMushroomChaos ? 100 : 102,
-				      redMushroomChaos ? 0 : 1);
-			    }
+				ot(oto[4]); ttype[t] = 3;
+				eyobi(ta[t] + 10, tb[t], 0, -800, 0, 40, 3000, 3000, 0, 16);
+			}
 			    if (txtype[t] == 2) {
 				ot(oto[4]);
 				eyobi(ta[t] +
