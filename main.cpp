@@ -241,7 +241,7 @@ void rpaint()
 	    int visualY = playerY / 100 + 32 - visualHeight;
 	    if (visualWidth < 1) visualWidth = 1;
 	    if (visualHeight < 1) visualHeight = 1;
-	    DrawExtendGraphZ(visualX, visualY, visualWidth, visualHeight, playerSprite);
+	    DrawExtendGraphZ(visualX, visualY, visualWidth, visualHeight, playerSprite, p.mmuki == 0);
 
 	    // Rainbow name tag identifies each character without a marker.
 	    static const int playerColors[8][3] = {
