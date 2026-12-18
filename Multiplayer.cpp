@@ -43,8 +43,7 @@ void MultiplayerCopyPlayerZeroToOthers()
 {
     for (int i = 1; i < multiplayerPlayerCount; ++i) {
         multiplayerPlayerStates[i] = multiplayerPlayerStates[0];
-        // Keep the starting characters from occupying exactly the same spot.
-        multiplayerPlayerStates[i].ma += i * 3400;
+        // Every player starts at the exact same level spawn coordinates.
         multiplayerPlayerStates[i].mactp = 0;
     }
 }
