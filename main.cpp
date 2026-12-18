@@ -4540,6 +4540,11 @@ void Mainprogram()
             zxon = 0;
             maintm = 0;
             nokori = 2;
+            // A fresh title-screen start always begins at World 1-1.
+            sta = 1;
+            stb = 1;
+            stc = 0;
+            over = 0;
             fast = 0;
             trap = 0;
             tyuukan = 0;
