@@ -183,10 +183,11 @@ void MultiplayerUpdateSharedCamera()
 static SDL_Joystick* CurrentPlayerJoystick()
 {
     MultiplayerInitialize();
-    if (multiplayerPlayerIndex < 2)
+    if (multiplayerPlayerIndex < 1)
         return 0;
 
-    int index = multiplayerPlayerIndex - 2;
+    // Player 2 uses controller 1, player 3 uses controller 2, etc.
+    int index = multiplayerPlayerIndex - 1;
     if (index < 0 || index >= MULTIPLAYER_MAX_PLAYERS)
         return 0;
     return multiplayerControllers[index];
@@ -215,43 +216,35 @@ static bool JoystickJump(SDL_Joystick* pad)
 bool MultiplayerInputLeft()
 {
     if (multiplayerPlayerIndex == 0) {
-        bool keyboard = CheckHitKey(KEY_INPUT_LEFT) != 0;
-        return keyboard || (multiplayerPlayerCount == 1 && JoystickAxisLeft(joystick));
+        return CheckHitKey(KEY_INPUT_LEFT) != 0;
     }
     if (multiplayerPlayerIndex == 1)
-        return CheckHitKey(SDLK_a) != 0;
-    return JoystickAxisLeft(CurrentPlayerJoystick());
+        return JoystickAxisLeft(CurrentPlayerJoystick());
 }
 
 bool MultiplayerInputRight()
 {
     if (multiplayerPlayerIndex == 0) {
-        bool keyboard = CheckHitKey(KEY_INPUT_RIGHT) != 0;
-        return keyboard || (multiplayerPlayerCount == 1 && JoystickAxisRight(joystick));
+        return CheckHitKey(KEY_INPUT_RIGHT) != 0;
     }
     if (multiplayerPlayerIndex == 1)
-        return CheckHitKey(SDLK_d) != 0;
-    return JoystickAxisRight(CurrentPlayerJoystick());
+        return JoystickAxisRight(CurrentPlayerJoystick());
 }
 
 bool MultiplayerInputDown()
 {
     if (multiplayerPlayerIndex == 0) {
-        bool keyboard = CheckHitKey(KEY_INPUT_DOWN) != 0;
-        return keyboard || (multiplayerPlayerCount == 1 && JoystickAxisDown(joystick));
+        return CheckHitKey(KEY_INPUT_DOWN) != 0;
     }
     if (multiplayerPlayerIndex == 1)
-        return CheckHitKey(SDLK_s) != 0;
-    return JoystickAxisDown(CurrentPlayerJoystick());
+        return JoystickAxisDown(CurrentPlayerJoystick());
 }
 
 bool MultiplayerInputJump()
 {
     if (multiplayerPlayerIndex == 0) {
-        bool keyboard = CheckHitKey(KEY_INPUT_Z) || CheckHitKey(KEY_INPUT_UP);
-        return keyboard || (multiplayerPlayerCount == 1 && JoystickJump(joystick));
+        return CheckHitKey(KEY_INPUT_Z) || CheckHitKey(KEY_INPUT_UP);
     }
     if (multiplayerPlayerIndex == 1)
-        return CheckHitKey(SDLK_w) || CheckHitKey(SDLK_SPACE);
-    return JoystickJump(CurrentPlayerJoystick());
+        return JoystickJump(CurrentPlayerJoystick());
 }
