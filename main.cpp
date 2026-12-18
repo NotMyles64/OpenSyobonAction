@@ -4546,7 +4546,18 @@ void Mainprogram()
         }
     }
 
-    if (mainZ != 1 || tmsgtype != 0) {
+    if (mainZ == 10) {
+        // The lives interstitial is a screen-only state. Do not run the
+        // gameplay/player simulation while its counter is displayed.
+        maintm++;
+        if (fast == 1)
+            maintm += 2;
+        if (maintm >= 30) {
+            maintm = 0;
+            mainZ = 1;
+            zxon = 0;
+        }
+    } else if (mainZ != 1 || tmsgtype != 0) {
         multiplayerPlayerIndex = 0;
         multiplayerWorldUpdatePass = 1;
         MainprogramPlayerPass();
