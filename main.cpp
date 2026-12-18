@@ -2162,7 +2162,8 @@ if (mtm==250)end();
 				if (txtype[t] == 2)
 				    ayobi(ta[t], tb[t], 0, 0, 0, 100, 2);
 				if (txtype[t] == 3)
-				    ayobi(ta[t], tb[t], 0, 0, 0, 102, 1);
+				    ayobi(ta[t], tb[t], 0, 0, 0, redMushroomChaos ? 100 : 102,
+				  redMushroomChaos ? 0 : 1);
 			    }
 			}
 		    }		//102
@@ -2230,7 +2231,8 @@ if (mtm==250)end();
 				ot(oto[8]);
 				ttype[t] = 3;
 				abrocktm[aco] = 16;
-				ayobi(ta[t], tb[t], 0, 0, 0, 102, 1);
+				ayobi(ta[t], tb[t], 0, 0, 0, redMushroomChaos ? 100 : 102,
+				      redMushroomChaos ? 0 : 1);
 			    }
 			    if (txtype[t] == 2) {
 				ot(oto[4]);
