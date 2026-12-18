@@ -236,6 +236,23 @@ void rpaint()
 	        } else drawimage(grap[2][0], playerX / 100, playerY / 100);
 	    } else if (p.mtype == 1) drawimage(grap[41][0], playerX / 100, playerY / 100);
 	    else if (p.mtype == 200) drawimage(grap[3][0], playerX / 100, playerY / 100);
+
+	    // Rainbow marker and player number identify each character.
+	    static const int playerColors[8][3] = {
+	        {255, 255, 255}, // 1P: white
+	        {255, 0, 0},     // 2P: red
+	        {255, 128, 0},   // 3P: orange
+	        {255, 255, 0},   // 4P: yellow
+	        {0, 220, 0},     // 5P: green
+	        {0, 180, 255},   // 6P: cyan
+	        {0, 0, 255},     // 7P: blue
+	        {170, 0, 255}    // 8P: violet
+	    };
+	    setcolor(playerColors[player][0], playerColors[player][1], playerColors[player][2]);
+	    fillarc(playerX / 100 + 15, playerY / 100 - 7, 5, 5);
+	    DrawFormatString(playerX / 100 + 12, playerY / 100 - 20,
+	                     GetColor(playerColors[player][0], playerColors[player][1], playerColors[player][2]),
+	                     "%d", player + 1);
 	    mirror = 0;
 	}
 
