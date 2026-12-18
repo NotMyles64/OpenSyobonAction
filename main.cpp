@@ -4520,6 +4520,7 @@ if (atype[t]==133){msoubi=4;}
 
     }				//100
 
+}
 } // MainprogramPlayerPass()
 
 void Mainprogram()
