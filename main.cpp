@@ -4529,8 +4529,22 @@ void Mainprogram()
     MultiplayerInitialize();
     long frameStart = long(GetNowCount());
 
-    if (mainZ == 100)
+    if (mainZ == 100) {
         MultiplayerHandleTitleInput();
+
+        // Handle title start in the main loop rather than the per-player pass.
+        if (CheckHitKey(KEY_INPUT_RETURN) ||
+            CheckHitKey(SDLK_KP_ENTER) ||
+            CheckHitKey(KEY_INPUT_Z)) {
+            mainZ = 10;
+            zxon = 0;
+            maintm = 0;
+            nokori = 2;
+            fast = 0;
+            trap = 0;
+            tyuukan = 0;
+        }
+    }
 
     if (mainZ != 1 || tmsgtype != 0) {
         multiplayerPlayerIndex = 0;
