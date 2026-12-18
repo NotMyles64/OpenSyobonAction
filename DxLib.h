@@ -18,7 +18,7 @@
 #define FALSE 0
 #define byte unsigned char
 
-#define ScreenFlip() SDL_Flip(screen)
+void ScreenFlip();
 #define GetNowCount() SDL_GetTicks()
 
 //UNIMPLEMENTED - macro substitution
