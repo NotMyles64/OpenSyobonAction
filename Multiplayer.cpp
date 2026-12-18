@@ -37,7 +37,7 @@ void MultiplayerInitialize()
     MultiplayerSetPlayerCount(detectedPlayers);
 
     for (int i = 1; i < MULTIPLAYER_MAX_PLAYERS - 1 && i < joystickCount; ++i) {
-        multiplayerControllers[i] = SDL_JoystickOpen(i + 1);
+        multiplayerControllers[i] = SDL_JoystickOpen(i);
     }
 }
 
