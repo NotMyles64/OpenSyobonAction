@@ -31,8 +31,13 @@ void MultiplayerInitialize()
     multiplayerControllers[0] = joystick;
 
     int joystickCount = SDL_NumJoysticks();
-    for (int i = 1; i < MULTIPLAYER_MAX_PLAYERS && i < joystickCount; ++i) {
-        multiplayerControllers[i] = SDL_JoystickOpen(i);
+    int detectedPlayers = joystickCount + 1; // Keyboard player plus connected controllers.
+    if (detectedPlayers > MULTIPLAYER_MAX_PLAYERS)
+        detectedPlayers = MULTIPLAYER_MAX_PLAYERS;
+    MultiplayerSetPlayerCount(detectedPlayers);
+
+    for (int i = 1; i < MULTIPLAYER_MAX_PLAYERS - 1 && i < joystickCount; ++i) {
+        multiplayerControllers[i] = SDL_JoystickOpen(i + 1);
     }
 }
 
@@ -117,11 +122,9 @@ void MultiplayerSetPlayerCount(int count)
 
 void MultiplayerHandleTitleInput()
 {
-    bool down = CheckHitKey(KEY_INPUT_F2) != 0;
-    if (down && !multiplayerF2WasDown) {
-        MultiplayerSetPlayerCount(multiplayerPlayerCount % MULTIPLAYER_MAX_PLAYERS + 1);
-    }
-    multiplayerF2WasDown = down;
+    // Controller count is detected automatically when the title screen opens.
+    // F2 is no longer needed to choose the number of players.
+    MultiplayerInitialize();
 }
 
 bool MultiplayerAllPlayersDead()
