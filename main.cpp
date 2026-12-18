@@ -7746,13 +7746,8 @@ t=sco;sa[t]=14*29*100+1000;sb[t]=-6000;sc[t]=5000;sd[t]=70000;stype[t]=100;sxtyp
 	btype[t] = 30;
 	bxtype[t] = 0;
 	bco++;
-//クックル
-	t = bco;
-	ba[t] = 142 * 29 * 100;
-	bb[t] = (10 * 29 - 12) * 100;
-	btype[t] = 31;
-	bxtype[t] = 0;
-	bco++;
+// The Kukkuru that blocks the end of stage 1-3 is omitted in co-op.
+
 
 //マグマ
 	nco = 0;
