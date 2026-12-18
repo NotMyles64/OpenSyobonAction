@@ -4539,19 +4539,29 @@ void Mainprogram()
         int playerCount = MultiplayerGetPlayerCount();
         bool initializePlayers = (zxon == 0);
 
-        for (int player = 0; player < playerCount; ++player) {
-            multiplayerPlayerIndex = player;
-            multiplayerWorldUpdatePass = (player == 0) ? 1 : 0;
-            if (!(initializePlayers && player == 0))
+        if (initializePlayers) {
+            // Build the level and initialize Player 1 only. Copying the
+            // initialized state to the other players must be the final
+            // operation of this frame; running their player passes here
+            // would process freshly-created level state twice.
+            multiplayerPlayerIndex = 0;
+            multiplayerWorldUpdatePass = 1;
+            MainprogramPlayerPass();
+            MultiplayerSavePlayer(0);
+            if (mainZ == 1)
+                MultiplayerCopyPlayerZeroToOthers();
+        } else {
+            for (int player = 0; player < playerCount; ++player) {
+                multiplayerPlayerIndex = player;
+                multiplayerWorldUpdatePass = (player == 0) ? 1 : 0;
                 MultiplayerLoadPlayer(player);
 
-            MainprogramPlayerPass();
-            MultiplayerSavePlayer(player);
-            if (initializePlayers && player == 0)
-                MultiplayerCopyPlayerZeroToOthers();
+                MainprogramPlayerPass();
+                MultiplayerSavePlayer(player);
 
-            if (mainZ != 1)
-                break;
+                if (mainZ != 1)
+                    break;
+            }
         }
 
         if (playerCount > 1 && mainZ == 1) {
