@@ -238,7 +238,7 @@ void rpaint()
 	    int visualWidth = p.mnobia / 100;
 	    int visualHeight = p.mnobib / 100;
 	    int visualX = playerX / 100 - (visualWidth - 32) / 2;
-	    int visualY = playerY / 100 + 32 - visualHeight;
+	    int visualY = playerY / 100;
 	    if (visualWidth < 1) visualWidth = 1;
 	    if (visualHeight < 1) visualHeight = 1;
 	    DrawExtendGraphZ(visualX, visualY, visualWidth, visualHeight, playerSprite, p.mmuki == 0);
