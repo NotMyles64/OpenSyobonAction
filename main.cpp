@@ -1124,7 +1124,8 @@ void rpaint()
 	setcolor(0, 0, 0);
 	str("Enterキーを押せ!!", 240 - 8 * 20 / 2, 250);
     DrawFormatString(130, 285, GetColor(0, 0, 0), "Players: %d  (F2)", MultiplayerGetPlayerCount());
-    DrawFormatString(45, 315, GetColor(0, 0, 0), "P1: Arrows + Z   P2: Gamepad 1   P3: Gamepad 2   F4: Fullscreen   F5: Widescreen");
+    DrawFormatString(45, 315, GetColor(0, 0, 0), "P1: Arrows + Z   P2: Gamepad 1   P3: Gamepad 2   F4: Fullscreen   F5: Aspect Ratio");
+    DrawFormatString(45, 340, GetColor(0, 0, 0), "F5 cycles: 1:1  |  4:3  |  16:9  |  2:1");
 
     }
     ScreenFlip();
@@ -2128,19 +2129,22 @@ if (mtm==250)end();
 			    ot(oto[8]);
 			    ttype[t] = 3;
 			    abrocktm[aco] = 16;
-			    if (txtype[t] == 0)
-				ayobi(ta[t], tb[t], 0, 0, 0, 0, 0);
-			    if (txtype[t] == 1)
-				ayobi(ta[t], tb[t], 0, 0, 0, 4, 0);
-			    if (txtype[t] == 3)
-				ayobi(ta[t], tb[t], 0, 0, 0, 101, 0);
-			    if (txtype[t] == 4) {
-				abrocktm[aco] = 20;
-				ayobi(ta[t] -
-				      400, tb[t] - 1600, 0, 0, 0, 6, 0);
+			    if (redMushroomChaos) {
+				ayobi(ta[t], tb[t], 0, 0, 0, 100, 0);
+			    } else {
+				if (txtype[t] == 0)
+				    ayobi(ta[t], tb[t], 0, 0, 0, 0, 0);
+				if (txtype[t] == 1)
+				    ayobi(ta[t], tb[t], 0, 0, 0, 4, 0);
+				if (txtype[t] == 3)
+				    ayobi(ta[t], tb[t], 0, 0, 0, 101, 0);
+				if (txtype[t] == 4) {
+				    abrocktm[aco] = 20;
+				    ayobi(ta[t] - 400, tb[t] - 1600, 0, 0, 0, 6, 0);
+				}
+				if (txtype[t] == 10)
+				    ayobi(ta[t], tb[t], 0, 0, 0, 101, 0);
 			    }
-			    if (txtype[t] == 10)
-				ayobi(ta[t], tb[t], 0, 0, 0, 101, 0);
 			}
 		    }		//101
 
@@ -2150,12 +2154,16 @@ if (mtm==250)end();
 			    ot(oto[8]);
 			    ttype[t] = 3;
 			    abrocktm[aco] = 16;
-			    if (txtype[t] == 0)
+			    if (redMushroomChaos) {
 				ayobi(ta[t], tb[t], 0, 0, 0, 100, 0);
-			    if (txtype[t] == 2)
-				ayobi(ta[t], tb[t], 0, 0, 0, 100, 2);
-			    if (txtype[t] == 3)
-				ayobi(ta[t], tb[t], 0, 0, 0, 102, 1);
+			    } else {
+				if (txtype[t] == 0)
+				    ayobi(ta[t], tb[t], 0, 0, 0, 100, 0);
+				if (txtype[t] == 2)
+				    ayobi(ta[t], tb[t], 0, 0, 0, 100, 2);
+				if (txtype[t] == 3)
+				    ayobi(ta[t], tb[t], 0, 0, 0, 102, 1);
+			    }
 			}
 		    }		//102
 
@@ -2165,7 +2173,7 @@ if (mtm==250)end();
 			    ot(oto[8]);
 			    ttype[t] = 3;
 			    abrocktm[aco] = 16;
-			    ayobi(ta[t], tb[t], 0, 0, 0, 100, 1);
+			    ayobi(ta[t], tb[t], 0, 0, 0, 100, redMushroomChaos ? 0 : 1);
 			}
 		    }		//103
 
@@ -2175,7 +2183,7 @@ if (mtm==250)end();
 			    ot(oto[8]);
 			    ttype[t] = 3;
 			    abrocktm[aco] = 16;
-			    ayobi(ta[t], tb[t], 0, 0, 0, 110, 0);
+			    ayobi(ta[t], tb[t], 0, 0, 0, redMushroomChaos ? 100 : 110, 0);
 			}
 		    }		//104
 
