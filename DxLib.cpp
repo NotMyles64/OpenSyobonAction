@@ -294,6 +294,21 @@ void DrawGraphZ(int a, int b, SDL_Surface * mx)
     }
 }
 
+void DrawExtendGraphZ(int x, int y, int width, int height, SDL_Surface * mx)
+{
+    if (!mx || width <= 0 || height <= 0) return;
+    SDL_Surface *scaled = SDL_CreateRGBSurface(SDL_SWSURFACE, width, height,
+        mx->format->BitsPerPixel, mx->format->Rmask, mx->format->Gmask,
+        mx->format->Bmask, mx->format->Amask);
+    if (!scaled) return;
+    SDL_SoftStretch(mx, NULL, scaled, NULL);
+    if (mx->flags & SDL_SRCALPHA)
+        SDL_SetAlpha(scaled, SDL_SRCALPHA, mx->format->alpha);
+    if (mirror == 0) DrawGraphZ(x, y, scaled);
+    else DrawTurnGraphZ(x, y, scaled);
+    SDL_FreeSurface(scaled);
+}
+
 void DrawTurnGraphZ(int a, int b, SDL_Surface * mx)
 {
     if(mx)
