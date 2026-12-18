@@ -241,9 +241,11 @@ void UpdateKeys()
     bool f5 = keysHeld[SDLK_F5];
     bool enter = keysHeld[SDLK_RETURN];
 
-    // Secret combo: hold M and press Enter to enable red-mushroom chaos.
-    if (enter && !previousEnter && keysHeld[SDLK_m])
-        redMushroomChaos = true;
+    // Choose the mushroom mode on each new Enter press.
+    // Holding M enables chaos; a normal Enter press explicitly restores
+    // the original game's standard mushroom behavior.
+    if (enter && !previousEnter)
+        redMushroomChaos = keysHeld[SDLK_m];
     if (f4 && !previousF4) {
         fullscreenMode = !fullscreenMode;
         ApplyDisplayMode();
