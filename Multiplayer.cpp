@@ -19,6 +19,8 @@ int multiplayerWorldUpdatePass = 1;
 static SDL_Joystick* multiplayerControllers[MULTIPLAYER_MAX_PLAYERS] = { 0 };
 static bool multiplayerInputInitialized = false;
 static bool multiplayerF2WasDown = false;
+static bool sharedCameraInitialized = false;
+static int sharedCameraX = 0;
 
 void MultiplayerInitialize()
 {
@@ -46,6 +48,9 @@ void MultiplayerCopyPlayerZeroToOthers()
         // Every player starts at the exact same level spawn coordinates.
         multiplayerPlayerStates[i].mactp = 0;
     }
+    // A newly initialized level should begin with its own camera position.
+    sharedCameraInitialized = true;
+    sharedCameraX = fx;
 }
 
 void MultiplayerLoadPlayer(int player)
@@ -172,7 +177,21 @@ void MultiplayerUpdateSharedCamera()
     cameraX = (left + right) / 2 - fxmax / 2;
 
     if (cameraX < 0) cameraX = 0;
-    fx = cameraX;
+    if (!sharedCameraInitialized) {
+        sharedCameraX = fx;
+        sharedCameraInitialized = true;
+    }
+
+    // Ease toward the group instead of snapping. The minimum one-unit step
+    // prevents the camera from getting stuck just short of its target.
+    int difference = cameraX - sharedCameraX;
+    if (difference != 0) {
+        int step = difference / 5;
+        if (step == 0) step = difference > 0 ? 1 : -1;
+        sharedCameraX += step;
+    }
+
+    fx = sharedCameraX;
     // fy intentionally remains unchanged (steady Y-axis).
     fzx = fx;
 }
