@@ -201,12 +201,20 @@ void DrawString(int a, int b, const char *x, Uint32 c)
 void DrawFormatString(int a, int b, Uint32 color, const char *str, ...)
 {
     va_list args;
-    char *newstr = new char[strlen(str) + 16];
     va_start(args, str);
-    vsprintf(newstr, str, args);
+    va_list measureArgs;
+    va_copy(measureArgs, args);
+    int length = vsnprintf(NULL, 0, str, measureArgs);
+    va_end(measureArgs);
+    if (length < 0) {
+        va_end(args);
+        return;
+    }
+    char *newstr = new char[(size_t)length + 1];
+    vsnprintf(newstr, (size_t)length + 1, str, args);
     va_end(args);
     DrawString(a, b, newstr, color);
-    delete newstr;
+    delete[] newstr;
 }
 
 //void DrawFormatString(int a, int b, int c
