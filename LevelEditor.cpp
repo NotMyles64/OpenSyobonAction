@@ -377,8 +377,6 @@ void DrawPalette(int mouseX, int mouseY)
         }
     }
 
-    DrawFormatString(panelX + 8, panelY + 390, Rgb(155, 175, 200),
-                     "20-29 platforms | 30, 40-44 traps");
 }
 
 bool IsPaletteClick(int mouseX, int mouseY, int& clickedTile)
@@ -389,9 +387,9 @@ bool IsPaletteClick(int mouseX, int mouseY, int& clickedTile)
     const int buttonHeight = 24;
     for (int tile = 1; tile <= kMaximumTileId; ++tile) {
         int index = tile - 1;
-        int column = index % 2;
-        int row = index / 2;
-        int x = panelX + 6 + column * buttonWidth;
+        int column = index % 3;
+        int row = index / 3;
+        int x = panelX + 6 + column * 104;
         int y = panelY + 42 + row * buttonHeight;
         if (mouseX >= x && mouseX < x + buttonWidth - 5 &&
             mouseY >= y && mouseY < y + buttonHeight - 3) {
