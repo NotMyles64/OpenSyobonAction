@@ -601,31 +601,6 @@ void LevelEditorUpdate()
     previousRightMouse = rightNow;
 
     bool eraseButtonInteraction = false;
-    if (leftPressed && mouseX >= eraseButtonX && mouseX < eraseButtonX + 80 &&
-        mouseY >= eraseButtonY && mouseY < eraseButtonY + 24) {
-        eraseButtonDragging = true;
-        eraseButtonMoved = false;
-        eraseDragOffsetX = mouseX - eraseButtonX;
-        eraseDragOffsetY = mouseY - eraseButtonY;
-        eraseButtonInteraction = true;
-    }
-    if (eraseButtonDragging && leftNow) {
-        int nextX = std::max(0, std::min(screen->w - 80, mouseX - eraseDragOffsetX));
-        int nextY = std::max(32, std::min(screen->h - 46, mouseY - eraseDragOffsetY));
-        if (std::abs(nextX - eraseButtonX) > 2 || std::abs(nextY - eraseButtonY) > 2)
-            eraseButtonMoved = true;
-        eraseButtonX = nextX;
-        eraseButtonY = nextY;
-        eraseButtonInteraction = true;
-    }
-    if (eraseButtonDragging && !leftNow) {
-        if (!eraseButtonMoved)
-            eraseMode = !eraseMode;
-        eraseButtonDragging = false;
-        eraseButtonInteraction = true;
-        SetStatus(eraseMode ? "Erase tool ON. Drag across tiles to erase." :
-                              "Erase tool OFF.");
-    }
 
     if (originalStagePickerOpen) {
         if (KeyPressed(SDLK_ESCAPE) || KeyPressed(SDLK_F9)) {
@@ -931,7 +906,7 @@ void LevelEditorUpdate()
     // Right-clicking a T marker deletes the marker and all of its links.
     // This takes priority over block unlinking/erasing at the same screen position.
     bool deletedTrapMarker = false;
-    if (rightPressed && entityLayerVisible) {
+    if (rightNow && entityLayerVisible && editorLayer != 0 && !linkingMode) {
         int clickedRightEntity = -1;
         int bestDistance = 18 * 18;
         for (size_t i = 0; i < editorEntities.size(); ++i) {
@@ -948,14 +923,14 @@ void LevelEditorUpdate()
                 clickedRightEntity = static_cast<int>(i);
             }
         }
-        if (clickedRightEntity >= 0 &&
-            editorEntities[clickedRightEntity].kind == 0) {
+        int activeKind = editorLayer == 1 ? 0 : editorLayer == 2 ? 1 : 2;
+        if (clickedRightEntity >= 0 && editorEntities[clickedRightEntity].kind == activeKind) {
             editorEntities.erase(editorEntities.begin() + clickedRightEntity);
             if (linkingEntityIndex == clickedRightEntity)
                 linkingEntityIndex = -1;
             else if (linkingEntityIndex > clickedRightEntity)
                 --linkingEntityIndex;
-            SetStatus("T marker deleted and all its linked blocks unlinked.");
+            SetStatus("Marker erased.");
             deletedTrapMarker = true;
         }
     }
@@ -972,8 +947,8 @@ void LevelEditorUpdate()
         }
     }
 
-    if (!deletedTrapMarker && !linkingMode && !inspectorOpen &&
-        (rightPressed || (eraseMode && leftNow && !eraseButtonDragging)) && mouseColumn >= 0 && mouseRow >= 0 &&
+    if (!deletedTrapMarker && editorLayer == 0 && !linkingMode && !inspectorOpen &&
+        rightNow && mouseColumn >= 0 && mouseRow >= 0 &&
         mouseX >= gridX && mouseY >= gridY && mouseY < screen->h - 22) {
         TileAt(mouseColumn, mouseRow) = 0;
         int index = IndexFor(mouseColumn, mouseRow);
@@ -1405,10 +1380,10 @@ void LevelEditorRender()
                              selectedTrap.type,
                              static_cast<int>(selectedTrap.linkedCells.size()));
         }
-    } else if (trapPlacementMode) {
-        FillBox(screen->w - 255, 34, 251, 24, Rgb(95, 58, 48));
-        DrawFormatString(screen->w - 248, 40, Rgb(255, 245, 235),
-                         "PLACE T%d: %s | , / . changes type", selectedTrapType, TrapName(selectedTrapType));
+    } else if (editorLayer != 0) {
+        FillBox(screen->w - 255, 34, 251, 24, Rgb(55, 65, 85));
+        DrawFormatString(screen->w - 248, 40, Rgb(245,245,255), "PLACE %s: %d",
+                         editorLayer==1?"TRAP":editorLayer==2?"ENEMY":"SCENERY", ActiveBrush(0));
     }
 
     if (statusFrames > 0 && !statusText.empty())
@@ -1416,7 +1391,7 @@ void LevelEditorRender()
                    Rgb(245, 220, 125));
     else
         DrawFormatString(6, screen->h - 17, Rgb(220, 225, 235),
-                         "Mouse: place/erase | F6: cycle layer | L: link T to blocks | P test | F8 controls");
+                         "Left: place | Hold right: erase | Wheel: brush | Tab: palette | F6: layer | P: test | F8: controls");
 
 
     int brushPlayerCount = MultiplayerGetPlayerCount();
