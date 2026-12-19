@@ -78,6 +78,11 @@ bool selectedTileValid = false;
 bool paletteOpen = false;
 bool gridVisible = true;
 bool linkingMode = false;
+bool trapPlacementMode = false;
+int selectedTrapType = 51;
+int linkingEntityIndex = -1;
+const int kEditableTrapTypes[] = {1, 2, 5, 40, 50, 51, 52, 100, 101, 102, 103, 104, 105, 180, 200, 300, 500};
+const int kEditableTrapTypeCount = sizeof(kEditableTrapTypes) / sizeof(kEditableTrapTypes[0]);
 bool inspectorOpen = false;
 bool playtesting = false;
 bool loggerOpen = false;
@@ -593,6 +598,9 @@ void LevelEditorEnter()
     paletteOpen = false;
     gridVisible = true;
     linkingMode = false;
+    trapPlacementMode = false;
+    selectedTrapType = 51;
+    linkingEntityIndex = -1;
     inspectorOpen = false;
     loggerOpen = false;
     originalStagePickerOpen = false;
@@ -706,9 +714,29 @@ void LevelEditorUpdate()
     }
     if (KeyPressed(SDLK_l)) {
         linkingMode = !linkingMode;
+        linkingEntityIndex = -1;
+        if (linkingMode)
+            trapPlacementMode = false;
         SetStatus(linkingMode
-            ? "Link mode selected. Trigger-link tools are coming in the next phase."
+            ? "LINK MODE: click a T marker, then click blocks of one matching ID. Right-click unlinks."
             : "Link mode off.");
+    }
+    if (KeyPressed(SDLK_F6)) {
+        trapPlacementMode = !trapPlacementMode;
+        linkingMode = false;
+        linkingEntityIndex = -1;
+        SetStatus(trapPlacementMode
+            ? "T placement ON: click map to place selected trap marker."
+            : "T placement OFF.");
+    }
+    if (KeyPressed(SDLK_COMMA) || KeyPressed(SDLK_PERIOD)) {
+        int direction = CheckHitKey(SDLK_PERIOD) ? 1 : -1;
+        int current = 0;
+        for (int i = 0; i < kEditableTrapTypeCount; ++i)
+            if (kEditableTrapTypes[i] == selectedTrapType) current = i;
+        current = (current + direction + kEditableTrapTypeCount) % kEditableTrapTypeCount;
+        selectedTrapType = kEditableTrapTypes[current];
+        SetStatus("Trap marker type changed. Use F6 to place T markers.");
     }
     if (KeyPressed(SDLK_g))
         gridVisible = !gridVisible;
@@ -825,7 +853,78 @@ void LevelEditorUpdate()
     cameraRow = std::max(0.0, std::min(cameraRow,
                           std::max(0.0, kEditorRows - visibleRows)));
 
-    if (leftPressed && mouseX >= 0 && mouseY >= 0) {
+    int clickedEntity = -1;
+    if (leftPressed && entityLayerVisible) {
+        int bestDistance = 18 * 18;
+        for (size_t i = 0; i < editorEntities.size(); ++i) {
+            const LevelEditorEntity& entity = editorEntities[i];
+            double worldColumn = entity.x / 29.0;
+            double worldRow = entity.y / 29.0;
+            int ex = gridX + static_cast<int>((worldColumn - cameraColumn) * cellSize);
+            int ey = gridY + static_cast<int>((worldRow - cameraRow) * cellSize);
+            int dx = mouseX - ex, dy = mouseY - ey;
+            int distance = dx * dx + dy * dy;
+            if (distance <= bestDistance) {
+                bestDistance = distance;
+                clickedEntity = static_cast<int>(i);
+            }
+        }
+    }
+
+    bool consumedMapClick = false;
+    if (leftPressed && mouseX >= gridX && mouseY >= gridY &&
+        mouseY < screen->h - 22 && mouseColumn >= 0 && mouseRow >= 0) {
+        if (linkingMode) {
+            if (clickedEntity >= 0) {
+                if (editorEntities[clickedEntity].kind == 0) {
+                    linkingEntityIndex = clickedEntity;
+                    SetStatus("Selected T marker. Click blocks with one matching tile ID to link them.");
+                } else {
+                    SetStatus("Only T trap markers can link to blocks. E markers cannot.");
+                }
+            } else if (linkingEntityIndex >= 0 && TileAt(mouseColumn, mouseRow) != 0) {
+                LevelEditorEntity& trapEntity = editorEntities[linkingEntityIndex];
+                int cellIndex = IndexFor(mouseColumn, mouseRow);
+                int tileId = TileAt(mouseColumn, mouseRow);
+                int existingId = 0;
+                if (!trapEntity.linkedCells.empty()) {
+                    int first = trapEntity.linkedCells.front();
+                    if (first >= 0 && first < static_cast<int>(editorTiles.size()))
+                        existingId = editorTiles[first];
+                }
+                if (existingId != 0 && existingId != tileId) {
+                    SetStatus("LINK REJECTED: all blocks linked to one T marker must share the same tile ID.");
+                } else {
+                    std::vector<int>::iterator it = std::find(
+                        trapEntity.linkedCells.begin(), trapEntity.linkedCells.end(), cellIndex);
+                    if (it == trapEntity.linkedCells.end()) {
+                        trapEntity.linkedCells.push_back(cellIndex);
+                        SetStatus("Block linked to T marker.");
+                    } else {
+                        trapEntity.linkedCells.erase(it);
+                        SetStatus("Block unlinked from T marker.");
+                    }
+                }
+            } else {
+                SetStatus("LINK MODE: click a T marker first, then its blocks.");
+            }
+            consumedMapClick = true;
+        } else if (trapPlacementMode) {
+            LevelEditorEntity entity;
+            entity.kind = 0;
+            entity.x = mouseColumn * 29 + 14;
+            entity.y = mouseRow * 29 + 14;
+            entity.type = selectedTrapType;
+            entity.width = 29;
+            entity.height = 29;
+            editorEntities.push_back(entity);
+            SetStatus("Placed T" + std::to_string(selectedTrapType) +
+                      ". Hover it to inspect; L links it to blocks.");
+            consumedMapClick = true;
+        }
+    }
+
+    if (leftPressed && mouseX >= 0 && mouseY >= 0 && !consumedMapClick) {
         int paletteTile = 0;
         if (paletteOpen && IsPaletteClick(mouseX, mouseY, paletteTile)) {
             SetBrush(0, paletteTile);
@@ -842,9 +941,9 @@ void LevelEditorUpdate()
         }
     }
 
-    if (!inspectorOpen && leftNow && !ShiftDown() && mouseColumn >= 0 &&
-        mouseRow >= 0 && mouseX >= gridX && mouseY >= gridY &&
-        mouseY < screen->h - 22) {
+    if (!linkingMode && !trapPlacementMode && !inspectorOpen &&
+        leftNow && !ShiftDown() && mouseColumn >= 0 && mouseRow >= 0 &&
+        mouseX >= gridX && mouseY >= gridY && mouseY < screen->h - 22) {
         TileAt(mouseColumn, mouseRow) = static_cast<unsigned char>(selectedTiles[0]);
         int index = IndexFor(mouseColumn, mouseRow);
         editorBlockKind[index] = 0;
@@ -853,8 +952,14 @@ void LevelEditorUpdate()
         selectedTileValid = false;
     }
 
-    if (!inspectorOpen && rightNow && mouseColumn >= 0 && mouseRow >= 0 &&
+    if (!linkingMode && !trapPlacementMode && !inspectorOpen &&
+        rightNow && mouseColumn >= 0 && mouseRow >= 0 &&
         mouseX >= gridX && mouseY >= gridY && mouseY < screen->h - 22) {
+        if (linkingEntityIndex >= 0 && linkingEntityIndex < static_cast<int>(editorEntities.size())) {
+            std::vector<int>& links = editorEntities[linkingEntityIndex].linkedCells;
+            int cellIndex = IndexFor(mouseColumn, mouseRow);
+            links.erase(std::remove(links.begin(), links.end(), cellIndex), links.end());
+        }
         TileAt(mouseColumn, mouseRow) = 0;
         int index = IndexFor(mouseColumn, mouseRow);
         editorBlockKind[index] = 0;
@@ -1260,9 +1365,21 @@ void LevelEditorRender()
     }
 
     if (linkingMode) {
-        FillBox(screen->w - 154, 34, 150, 24, Rgb(80, 48, 105));
-        DrawFormatString(screen->w - 148, 40, Rgb(255, 255, 255),
-                         "LINK MODE (TOOLS LATER)");
+        FillBox(screen->w - 255, 34, 251, 38, Rgb(80, 48, 105));
+        DrawString(screen->w - 248, 38, "LINK MODE: select T, then matching-ID blocks",
+                   Rgb(255, 255, 255));
+        if (linkingEntityIndex >= 0 &&
+            linkingEntityIndex < static_cast<int>(editorEntities.size())) {
+            const LevelEditorEntity& selectedTrap = editorEntities[linkingEntityIndex];
+            DrawFormatString(screen->w - 248, 53, Rgb(235, 215, 255),
+                             "T%d selected | linked blocks: %d",
+                             selectedTrap.type,
+                             static_cast<int>(selectedTrap.linkedCells.size()));
+        }
+    } else if (trapPlacementMode) {
+        FillBox(screen->w - 255, 34, 251, 24, Rgb(95, 58, 48));
+        DrawFormatString(screen->w - 248, 40, Rgb(255, 245, 235),
+                         "PLACE T%d | , / . changes type", selectedTrapType);
     }
 
     if (statusFrames > 0 && !statusText.empty())
@@ -1270,7 +1387,7 @@ void LevelEditorRender()
                    Rgb(245, 220, 125));
     else
         DrawFormatString(6, screen->h - 17, Rgb(220, 225, 235),
-                         "Mouse: place/erase  |  Wheel: brush  |  P test  |  F8 controls");
+                         "Mouse: place/erase | F6: place T | L: link T to blocks | P test | F8 controls");
 
     int brushPlayerCount = MultiplayerGetPlayerCount();
     if (brushPlayerCount > kMaximumEditorPlayers)
