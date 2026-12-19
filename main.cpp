@@ -900,6 +900,18 @@ void rpaint()
 		xs[0] = "流石は摂氏800度!!";
 	    if (mmsgtype == 55)
 		xs[0] = "溶岩と合体したい……";
+	    if (mmsgtype == 60)
+		xs[0] = "HOLY SHIP THAT IS HOT";
+	    if (mmsgtype == 61)
+		xs[0] = "Owie";
+	    if (mmsgtype == 62)
+		xs[0] = "I got cooked";
+	    if (mmsgtype == 63)
+		xs[0] = "That looked yummy tho.. :(";
+	    if (mmsgtype == 64)
+		xs[0] = "You made me die how dare you";
+	    if (mmsgtype == 65)
+		xs[0] = "Yummy Deadly :D";
 
 	    setc0();
 	    str(xs[0], (ma + mnobia + 300) / 100 - 1, mb / 100 - 1);
@@ -916,6 +928,15 @@ void rpaint()
 		amsgtm[t]--;	//end();
 
 		xs[0] = "";
+
+		// Custom death taunts shared by Goombas, turtles, and spiky Goombas.
+		if (amsgtype[t] == 2001) xs[0] = "Haha";
+		if (amsgtype[t] == 2002) xs[0] = "You literally dieded to a onion";
+		if (amsgtype[t] == 2003) xs[0] = "Im stronk";
+		// Spiky block trap messages.
+		if (amsgtype[t] == 2011) xs[0] = "HOW DARE YOU DISTURB THE LIGHT OF BLOCKS!?!?";
+		if (amsgtype[t] == 2012) xs[0] = "Me shiny";
+		if (amsgtype[t] == 2013) xs[0] = ":D";
 
 		if (amsgtype[t] == 1001)
 		    xs[0] = "ヤッフー!!";
@@ -4108,22 +4129,14 @@ break;
 //せりふ
 			    if (mhp == 0) {
 
-				if (atype[t] == 0 || atype[t]
-				    == 7) {
-				    amsgtm[t]
-					= 60;
-				    amsgtype[t]
-					= rand(7)
-					+ 1 + 1000 + (stb - 1)
-					* 10;
+				if (atype[t] == 0 || atype[t] == 7 || atype[t] == 4) {
+				    amsgtm[t] = 60;
+				    amsgtype[t] = 2001 + rand(2);
 				}
 
 				if (atype[t] == 1) {
-				    amsgtm[t]
-					= 60;
-				    amsgtype[t]
-					= rand(2)
-					+ 15;
+				    amsgtm[t] = 60;
+				    amsgtype[t] = 2011 + rand(2);
 				}
 
 				if (atype[t] == 2 && axtype[t]
@@ -4142,12 +4155,8 @@ break;
 				}
 
 				if (atype[t] == 4) {
-				    amsgtm[t]
-					= 60;
-				    amsgtype[t]
-					= rand(7)
-					+ 1 + 1000 + (stb - 1)
-					* 10;
+				    amsgtm[t] = 60;
+				    amsgtype[t] = 2001 + rand(2);
 				}
 
 				if (atype[t] == 5) {
@@ -4157,10 +4166,9 @@ break;
 					= 21;
 				}
 
-				if (atype[t] == 9 || atype[t]
-				    == 10) {
+				if (atype[t] == 9 || atype[t] == 10 || atype[t] == 84 || atype[t] == 101) {
 				    mmsgtm = 30;
-				    mmsgtype = 54;
+				    mmsgtype = 60 + rand(2);
 				}
 
 				if (atype[t] == 31) {
@@ -4297,7 +4305,7 @@ break;
 			if (atype[t] == 102) {
 			    mhp -= 1;
 			    mmsgtm = 30;
-			    mmsgtype = 10;
+			    mmsgtype = 63 + rand(2);
 			}
 //?ボール
 			if (atype[t] == 105) {
