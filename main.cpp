@@ -5279,6 +5279,53 @@ void stage()
 	}
     }
 
+    // Custom editor trap markers are translated into the original game's
+    // native stype objects so their existing collision/trigger logic runs.
+    if (loadingCustomLevel) {
+        LevelEditorEntity customTraps[256];
+        int customTrapCount = LevelEditorCopyTrapEntities(customTraps, 256);
+        for (int i = 0; i < customTrapCount && sco < smax; ++i) {
+            const LevelEditorEntity& entity = customTraps[i];
+            int leftColumn = -1, rightColumn = -1;
+            int topRow = -1, bottomRow = -1;
+            for (size_t link = 0; link < entity.linkedCells.size(); ++link) {
+                int cell = entity.linkedCells[link];
+                if (cell < 0 || customLevelWidth <= 0 ||
+                    cell >= customLevelWidth * 17)
+                    continue;
+                int column = cell % customLevelWidth;
+                int row = cell / customLevelWidth;
+                if (leftColumn < 0 || column < leftColumn) leftColumn = column;
+                if (rightColumn < 0 || column > rightColumn) rightColumn = column;
+                if (topRow < 0 || row < topRow) topRow = row;
+                if (bottomRow < 0 || row > bottomRow) bottomRow = row;
+            }
+
+            int trapX, trapY, trapWidth, trapHeight;
+            if (leftColumn >= 0) {
+                trapX = leftColumn * 29;
+                trapY = topRow * 29 - 12;
+                trapWidth = (rightColumn - leftColumn + 1) * 29;
+                trapHeight = (bottomRow - topRow + 1) * 29;
+            } else {
+                trapWidth = std::max(29, entity.width);
+                trapHeight = std::max(29, entity.height);
+                trapX = entity.x - trapWidth / 2;
+                trapY = entity.y - trapHeight / 2;
+            }
+
+            int trapIndex = sco++;
+            sa[trapIndex] = trapX * 100;
+            sb[trapIndex] = trapY * 100;
+            sc[trapIndex] = trapWidth * 100;
+            sd[trapIndex] = trapHeight * 100;
+            stype[trapIndex] = entity.type;
+            sxtype[trapIndex] = 0;
+            sgtype[trapIndex] = entity.type == 180 ? 90 : 0;
+            sr[trapIndex] = 0;
+        }
+    }
+
     if (tyuukan >= 1) {
 	xx[17] = 0;
 	for (t = 0; t < smax; t++) {
