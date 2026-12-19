@@ -10738,6 +10738,49 @@ bool LevelEditorPreloadOriginalStage(int stageA, int stageB, int stageC,
     stc = stageC;
     stagep();
 
+    // The original level stores non-grid objects in separate runtime arrays.
+    // Snapshot those arrays before restoring the previous game state.
+    std::vector<LevelEditorEntity> originalEntities;
+    originalEntities.reserve(sco + bco + nco);
+    for (int i = 0; i < sco && i < smax; ++i) {
+        if (stype[i] == 0 || sa[i] < -100000000)
+            continue;
+        LevelEditorEntity entity;
+        entity.kind = 0;
+        entity.x = sa[i] / 100;
+        entity.y = sb[i] / 100;
+        entity.type = stype[i];
+        entity.width = sc[i] / 100;
+        entity.height = sd[i] / 100;
+        originalEntities.push_back(entity);
+    }
+    for (int i = 0; i < bco && i < bmax; ++i) {
+        if (btype[i] == 0 || ba[i] < -100000000)
+            continue;
+        LevelEditorEntity entity;
+        entity.kind = 1;
+        entity.x = ba[i] / 100;
+        entity.y = bb[i] / 100;
+        entity.type = btype[i];
+        entity.width = 29;
+        entity.height = 29;
+        originalEntities.push_back(entity);
+    }
+    for (int i = 0; i < nco && i < nmax; ++i) {
+        if (ntype[i] == 0 || na[i] < -100000000)
+            continue;
+        LevelEditorEntity entity;
+        entity.kind = 2;
+        entity.x = na[i] / 100;
+        entity.y = nb[i] / 100;
+        entity.type = ntype[i];
+        entity.width = nc[i] / 100;
+        entity.height = nd[i] / 100;
+        originalEntities.push_back(entity);
+    }
+    LevelEditorSetOriginalEntities(originalEntities.data(),
+                                   static_cast<int>(originalEntities.size()));
+
     int lastUsedColumn = -1;
     for (int row = 0; row < 17; ++row) {
         for (int column = 0; column <= 1000; ++column) {
