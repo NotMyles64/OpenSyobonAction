@@ -84,6 +84,8 @@ int eraseButtonX = 0, eraseButtonY = 40;
 bool eraseButtonDragging = false, eraseButtonMoved = false;
 int eraseDragOffsetX = 0, eraseDragOffsetY = 0;
 int selectedTrapType = 51;
+int selectedEnemyType = 0;
+int selectedSceneryType = 0;
 int linkingEntityIndex = -1;
 const int kEditableTrapTypes[] = {1, 2, 5, 40, 50, 51, 52, 100, 101, 102, 103, 104, 105, 180, 200, 300, 500};
 const int kEditableTrapTypeCount = sizeof(kEditableTrapTypes) / sizeof(kEditableTrapTypes[0]);
@@ -366,21 +368,16 @@ void CycleBrush(int player, int direction)
     SetBrush(player, kSupportedTileIds[index]);
 }
 
+int ActivePaletteCount() { return editorLayer==1?kEditableTrapTypeCount:editorLayer==2?30:editorLayer==3?10:kSupportedTileCount; }
+int ActivePaletteId(int i) { return editorLayer==1?kEditableTrapTypes[i]:editorLayer==0?kSupportedTileIds[i]:i; }
+int ActiveBrush(int p) { return editorLayer==1?selectedTrapType:editorLayer==2?selectedEnemyType:editorLayer==3?selectedSceneryType:selectedTiles[p<0||p>=kMaximumEditorPlayers?0:p]; }
+void SetActiveBrush(int p,int v) { if(editorLayer==1)selectedTrapType=v;else if(editorLayer==2)selectedEnemyType=v;else if(editorLayer==3)selectedSceneryType=v;else SetBrush(p,v); }
+void CycleActiveBrush(int p,int d) { int n=ActivePaletteCount(),i=0;if(!n||!d)return;for(int j=0;j<n;++j)if(ActivePaletteId(j)==ActiveBrush(p))i=j;i=(i+d+n)%n;SetActiveBrush(p,ActivePaletteId(i));}
 void SelectBrushFromWheel(int wheel, int player)
 {
-    if (wheel == 0 || player < 0 || player >= kMaximumEditorPlayers)
-        return;
-    int index = SupportedTileIndex(selectedTiles[player]);
-    if (index < 0) index = 0;
-    while (wheel > 0) {
-        index = (index + 1) % kSupportedTileCount;
-        --wheel;
-    }
-    while (wheel < 0) {
-        index = (index - 1 + kSupportedTileCount) % kSupportedTileCount;
-        ++wheel;
-    }
-    SetBrush(player, kSupportedTileIds[index]);
+    if (player < 0 || player >= kMaximumEditorPlayers) return;
+    while(wheel>0){CycleActiveBrush(player,1);--wheel;}
+    while(wheel<0){CycleActiveBrush(player,-1);++wheel;}
 }
 
 void EditorPlayerColor(int player, Uint8& red, Uint8& green, Uint8& blue)
@@ -494,79 +491,19 @@ void FillBox(int x, int y, int width, int height, Uint32 color)
     SDL_FillRect(screen, &rectangle, color);
 }
 
-void DrawPalette(int mouseX, int mouseY)
+void DrawPalette(int mouseX,int mouseY)
 {
-    const int panelX = 5;
-    const int panelY = 40;
-    const int buttonWidth = 151;
-    const int buttonHeight = 19;
-    const int rowStep = 20;
-    int pageCount = (kSupportedTileCount + kPalettePageSize - 1) / kPalettePageSize;
-    FillBox(panelX, panelY, 320, 360, Rgb(28, 32, 45));
-    rectangleColor(screen, panelX, panelY, panelX + 319, panelY + 359,
-                   Rgb(115, 125, 145));
-    DrawFormatString(panelX + 8, panelY + 5, Rgb(245, 245, 245),
-                     "BRUSH PALETTE");
-    DrawFormatString(panelX + 190, panelY + 5, Rgb(155, 205, 245),
-                     "PAGE %d/%d", palettePage + 1, pageCount);
-    DrawFormatString(panelX + 8, panelY + 22, Rgb(155, 175, 200),
-                     "Choose a tile   [ / ] changes page");
-
-    for (int slot = 0; slot < kPalettePageSize; ++slot) {
-        int catalogIndex = palettePage * kPalettePageSize + slot;
-        if (catalogIndex >= kSupportedTileCount)
-            break;
-        int tile = kSupportedTileIds[catalogIndex];
-        int column = slot / 15;
-        int row = slot % 15;
-        int x = panelX + 6 + column * 156;
-        int y = panelY + 45 + row * rowStep;
-        Uint8 red, green, blue;
-        TileColor(tile, red, green, blue);
-        FillBox(x, y, buttonWidth - 5, buttonHeight, Rgb(38, 43, 57));
-        if (tile == 1 && grap[1][4]) {
-            DrawExtendGraphZ(x + 3, y + 3, 13, 13, grap[1][4], 0);
-        } else {
-            FillBox(x + 3, y + 3, 13, 13, Rgb(red, green, blue));
-        }
-        rectangleColor(screen, x + 3, y + 3, x + 15, y + 15,
-                       tile == selectedTiles[0] ? Rgb(255, 235, 90)
-                                                : Rgb(15, 15, 20));
-        char label[48];
-        snprintf(label, sizeof(label), "%d %s", tile, TileName(tile));
-        DrawString(x + 20, y + 3, label,
-                   tile == selectedTiles[0] ? Rgb(255, 235, 90)
-                                            : Rgb(230, 235, 245));
-        if (mouseX >= x && mouseX < x + buttonWidth - 5 &&
-            mouseY >= y && mouseY < y + buttonHeight) {
-            rectangleColor(screen, x, y, x + buttonWidth - 6,
-                           y + buttonHeight - 1, Rgb(255, 255, 255));
-        }
-    }
+ const int px=5,py=40,bw=151,bh=19,step=20;int count=ActivePaletteCount(),pages=std::max(1,(count+kPalettePageSize-1)/kPalettePageSize);if(palettePage>=pages)palettePage=0;
+ FillBox(px,py,320,360,Rgb(28,32,45));rectangleColor(screen,px,py,px+319,py+359,Rgb(115,125,145));
+ DrawFormatString(px+8,py+5,Rgb(245,245,245),"%s PALETTE",EditorLayerName());DrawFormatString(px+190,py+5,Rgb(155,205,245),"PAGE %d/%d",palettePage+1,pages);
+ DrawFormatString(px+8,py+22,Rgb(155,175,200),"Choose %s   [ / ] changes page",EditorLayerName());
+ for(int slot=0;slot<kPalettePageSize;++slot){int i=palettePage*kPalettePageSize+slot;if(i>=count)break;int v=ActivePaletteId(i),x=px+6+(slot/15)*156,y=py+45+(slot%15)*step;Uint8 cr=120,cg=150,cb=190;if(editorLayer==0)TileColor(v,cr,cg,cb);else if(editorLayer==1){cr=205;cg=125;cb=105;}else if(editorLayer==2){cr=125;cg=190;cb=130;}else{cr=115;cg=150;cb=185;}
+ FillBox(x,y,bw-5,bh,Rgb(38,43,57));FillBox(x+3,y+3,13,13,Rgb(cr,cg,cb));bool sel=v==ActiveBrush(0);rectangleColor(screen,x+3,y+3,x+15,y+15,sel?Rgb(255,235,90):Rgb(15,15,20));char label[64];if(editorLayer==1)snprintf(label,sizeof(label),"T%d %s",v,TrapName(v));else if(editorLayer==2)snprintf(label,sizeof(label),"E%d",v);else if(editorLayer==3)snprintf(label,sizeof(label),"S%d",v);else snprintf(label,sizeof(label),"%d %s",v,TileName(v));DrawString(x+20,y+3,label,sel?Rgb(255,235,90):Rgb(230,235,245));if(mouseX>=x&&mouseX<x+bw-5&&mouseY>=y&&mouseY<y+bh)rectangleColor(screen,x,y,x+bw-6,y+bh-1,Rgb(255,255,255));}
 }
-
-bool IsPaletteClick(int mouseX, int mouseY, int& clickedTile)
+bool IsPaletteClick(int mouseX,int mouseY,int& clicked)
 {
-    const int panelX = 5;
-    const int panelY = 40;
-    const int buttonWidth = 151;
-    const int buttonHeight = 19;
-    const int rowStep = 20;
-    for (int slot = 0; slot < kPalettePageSize; ++slot) {
-        int catalogIndex = palettePage * kPalettePageSize + slot;
-        if (catalogIndex >= kSupportedTileCount)
-            break;
-        int column = slot / 15;
-        int row = slot % 15;
-        int x = panelX + 6 + column * 156;
-        int y = panelY + 45 + row * rowStep;
-        if (mouseX >= x && mouseX < x + buttonWidth - 5 &&
-            mouseY >= y && mouseY < y + buttonHeight) {
-            clickedTile = kSupportedTileIds[catalogIndex];
-            return true;
-        }
-    }
-    return false;
+ const int px=5,py=40,bw=151,bh=19,step=20;int count=ActivePaletteCount(),pages=std::max(1,(count+kPalettePageSize-1)/kPalettePageSize);if(palettePage>=pages)palettePage=0;
+ for(int slot=0;slot<kPalettePageSize;++slot){int i=palettePage*kPalettePageSize+slot;if(i>=count)break;int x=px+6+(slot/15)*156,y=py+45+(slot%15)*step;if(mouseX>=x&&mouseX<x+bw-5&&mouseY>=y&&mouseY<y+bh){clicked=ActivePaletteId(i);return true;}}return false;
 }
 } // namespace
 
@@ -621,8 +558,7 @@ void LevelEditorEnter()
     gridVisible = true;
     linkingMode = false;
     trapPlacementMode = false;
-    editorLayer = 0; eraseMode = false; eraseButtonDragging = false; eraseButtonMoved = false;
-    eraseButtonX = 0; eraseButtonY = 40;
+    editorLayer = 0; eraseMode = false;
     selectedTrapType = 51;
     linkingEntityIndex = -1;
     inspectorOpen = false;
@@ -758,7 +694,7 @@ void LevelEditorUpdate()
     }
     if (KeyPressed(SDLK_TAB)) {
         paletteOpen = !paletteOpen;
-        SetStatus(paletteOpen ? "Tile palette opened." : "Tile palette closed.");
+        SetStatus(paletteOpen ? std::string(EditorLayerName()) + " palette opened." : "Palette closed.");
     }
     if (KeyPressed(SDLK_RETURN) && selectedTileValid) {
         inspectorOpen = !inspectorOpen;
@@ -805,8 +741,8 @@ void LevelEditorUpdate()
     if (minusPressed || keypadMinusPressed)
         zoom = std::max(0.45, zoom - 0.05);
 
-    if (paletteOpen && editorLayer == 0) {
-        int pageCount = (kSupportedTileCount + kPalettePageSize - 1) / kPalettePageSize;
+    if (paletteOpen) {
+        int pageCount = (ActivePaletteCount() + kPalettePageSize - 1) / kPalettePageSize;
         if (KeyPressed(SDLK_LEFTBRACKET))
             palettePage = (palettePage + pageCount - 1) % pageCount;
         if (KeyPressed(SDLK_RIGHTBRACKET))
@@ -868,7 +804,7 @@ void LevelEditorUpdate()
     if (CheckHitKey(KEY_INPUT_DOWN)) cameraRow += cameraSpeed;
 
     double cellSize = 29.0 * zoom;
-    int gridX = (paletteOpen && editorLayer == 0) ? 330 : 0;
+    int gridX = paletteOpen ? 330 : 0;
     int gridY = 34;
     int viewWidth = std::max(1, screen->w - gridX);
     int viewHeight = std::max(1, screen->h - gridY - 22);
@@ -957,7 +893,7 @@ void LevelEditorUpdate()
         } else if (editorLayer != 0) {
             LevelEditorEntity entity; entity.kind = editorLayer == 1 ? 0 : editorLayer == 2 ? 1 : 2;
             entity.x = mouseColumn * 29 + 14; entity.y = mouseRow * 29 + 14;
-            entity.type = editorLayer == 1 ? selectedTrapType : 0; entity.width = 29; entity.height = 29;
+            entity.type = ActiveBrush(0); entity.width = 29; entity.height = 29;
             editorEntities.push_back(entity);
             SetStatus(std::string("Placed ") + (entity.kind == 0 ? "T" : entity.kind == 1 ? "E" : "S") + std::to_string(entity.type));
             consumedMapClick = true;
@@ -967,9 +903,9 @@ void LevelEditorUpdate()
     if (leftPressed && mouseX >= 0 && mouseY >= 0 && !consumedMapClick) {
         int paletteTile = 0;
         if (paletteOpen && IsPaletteClick(mouseX, mouseY, paletteTile)) {
-            SetBrush(0, paletteTile);
+            SetActiveBrush(0, paletteTile);
             selectedTileValid = false;
-        } else if (mouseColumn >= 0 && ShiftDown() &&
+        } else if (editorLayer == 0 && mouseColumn >= 0 && ShiftDown() &&
                    mouseRow >= 0 && TileAt(mouseColumn, mouseRow) != 0) {
             selectedColumn = mouseColumn;
             selectedRow = mouseRow;
@@ -1330,7 +1266,7 @@ void LevelEditorRender()
                          "Size: %d x %d px", entity.width, entity.height);
     }
 
-    if (paletteOpen && editorLayer == 0)
+    if (paletteOpen)
         DrawPalette(mouseX, mouseY);
 
     // Player 1's mouse cursor is rendered in the same editor grid as the pads.
@@ -1482,10 +1418,7 @@ void LevelEditorRender()
         DrawFormatString(6, screen->h - 17, Rgb(220, 225, 235),
                          "Mouse: place/erase | F6: cycle layer | L: link T to blocks | P test | F8 controls");
 
-    if (eraseButtonX == 0) eraseButtonX = screen->w - 88;
-    FillBox(eraseButtonX, eraseButtonY, 80, 24, eraseMode ? Rgb(150,65,65) : Rgb(65,75,95));
-    rectangleColor(screen, eraseButtonX, eraseButtonY, eraseButtonX+79, eraseButtonY+23, Rgb(225,230,240));
-    DrawString(eraseButtonX+9, eraseButtonY+7, eraseMode ? "ERASING" : "ERASE TOOL", Rgb(255,255,255));
+
     int brushPlayerCount = MultiplayerGetPlayerCount();
     if (brushPlayerCount > kMaximumEditorPlayers)
         brushPlayerCount = kMaximumEditorPlayers;
