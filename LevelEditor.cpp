@@ -14,6 +14,7 @@
 #endif
 
 #include "LevelEditor.h"
+#include "Multiplayer.h"
 
 // Only the game state touched by the editor is imported here. Avoid main.h:
 // its legacy end()/byte macros leak into unrelated C++ library code.
@@ -28,7 +29,20 @@ namespace {
 const int kEditorRows = 17;
 const int kMaximumWidth = 5000;
 const int kMaximumPlaytestBlocks = 600;
-const int kMaximumTileId = 44;
+const int kMaximumTileId = 99;
+const int kMaximumEditorPlayers = MULTIPLAYER_MAX_PLAYERS;
+const int kPalettePageSize = 30;
+static const int kSupportedTileIds[] = {
+    1, 2, 3, 4, 5, 6, 7, 8, 9, 10,
+    11, 12, 13, 14, 15, 16, 17, 18, 19,
+    20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30,
+    31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44,
+    50, 51, 52, 53, 54, 55, 56, 57, 58, 59,
+    60, 61, 62, 63, 64, 65, 66, 67, 68, 69,
+    70, 71, 72, 73, 74, 75, 76, 77, 78, 79,
+    80, 81, 82, 83, 84, 85, 86, 87, 88, 89, 99
+};
+const int kSupportedTileCount = sizeof(kSupportedTileIds) / sizeof(kSupportedTileIds[0]);
 const char* kSavePath = "custom_levels/last.syo";
 
 std::vector<unsigned char> editorTiles;
@@ -36,7 +50,14 @@ std::vector<unsigned char> editorBlockKind;
 std::vector<unsigned char> editorBreakOnContact;
 std::vector<unsigned char> editorReward;
 int editorWidth = 100;
-int selectedTile = 1;
+int selectedTiles[kMaximumEditorPlayers] = {1, 1, 1, 1, 1, 1, 1, 1};
+double editorCursorColumn[kMaximumEditorPlayers] = {0};
+double editorCursorRow[kMaximumEditorPlayers] = {0};
+bool editorCursorInitialized[kMaximumEditorPlayers] = {false};
+bool gamepadButtonWasDown[kMaximumEditorPlayers][8] = {{false}};
+int brushToastFrames[kMaximumEditorPlayers] = {0};
+int palettePage = 0;
+bool controlsOpen = false;
 int selectedColumn = -1;
 int selectedRow = -1;
 bool selectedTileValid = false;
@@ -172,7 +193,7 @@ bool LoadLevel()
         for (int column = 0; column < width; ++column) {
             int value = 0;
             int kind = 0, breaks = 0, reward = 0;
-            if (!(file >> value) || value < 0 || value > kMaximumTileId)
+            if (!(file >> value) || !IsSupportedTileId(value))
                 return false;
             if (version >= 2 && (!(file >> kind >> breaks >> reward) ||
                 kind < 0 || kind > 1 || breaks < 0 || breaks > 1 ||
@@ -263,35 +284,100 @@ void MoveSelection(int dx, int dy)
     selectedRow = newRow;
 }
 
-void SelectBrushFromWheel(int wheel)
+int SupportedTileIndex(int tile)
 {
-    if (wheel == 0)
+    for (int i = 0; i < kSupportedTileCount; ++i) {
+        if (kSupportedTileIds[i] == tile)
+            return i;
+    }
+    return -1;
+}
+
+bool IsSupportedTileId(int tile)
+{
+    return tile == 0 || SupportedTileIndex(tile) >= 0;
+}
+
+void SetBrush(int player, int tile)
+{
+    if (player < 0 || player >= kMaximumEditorPlayers ||
+        SupportedTileIndex(tile) < 0)
         return;
-    int next = selectedTile;
+    if (selectedTiles[player] != tile) {
+        selectedTiles[player] = tile;
+        brushToastFrames[player] = 90;
+    }
+}
+
+void CycleBrush(int player, int direction)
+{
+    if (player < 0 || player >= kMaximumEditorPlayers || direction == 0)
+        return;
+    int index = SupportedTileIndex(selectedTiles[player]);
+    if (index < 0) index = 0;
+    index = (index + direction + kSupportedTileCount) % kSupportedTileCount;
+    SetBrush(player, kSupportedTileIds[index]);
+}
+
+void SelectBrushFromWheel(int wheel, int player)
+{
+    if (wheel == 0 || player < 0 || player >= kMaximumEditorPlayers)
+        return;
+    int index = SupportedTileIndex(selectedTiles[player]);
+    if (index < 0) index = 0;
     while (wheel > 0) {
-        ++next;
-        if (next > kMaximumTileId)
-            next = 1;
+        index = (index + 1) % kSupportedTileCount;
         --wheel;
     }
     while (wheel < 0) {
-        --next;
-        if (next < 1)
-            next = kMaximumTileId;
+        index = (index - 1 + kSupportedTileCount) % kSupportedTileCount;
         ++wheel;
     }
-    selectedTile = next;
+    SetBrush(player, kSupportedTileIds[index]);
+}
+
+void EditorPlayerColor(int player, Uint8& red, Uint8& green, Uint8& blue)
+{
+    static const Uint8 colors[8][3] = {
+        {245, 245, 255}, {85, 155, 255}, {255, 100, 100}, {100, 230, 130},
+        {245, 215, 80}, {190, 130, 255}, {80, 220, 215}, {255, 155, 75}
+    };
+    if (player < 0 || player >= kMaximumEditorPlayers)
+        player = 0;
+    red = colors[player][0];
+    green = colors[player][1];
+    blue = colors[player][2];
+}
+
+bool EditorButtonPressed(int player, SDL_Joystick* pad, int button)
+{
+    bool down = pad && button >= 0 && button < 8 &&
+                SDL_JoystickNumButtons(pad) > button &&
+                SDL_JoystickGetButton(pad, button) != 0;
+    bool pressed = down && !gamepadButtonWasDown[player][button];
+    gamepadButtonWasDown[player][button] = down;
+    return pressed;
 }
 
 const char* TileName(int tile)
 {
+    static char dynamicName[48];
+    if (tile >= 50 && tile <= 79) {
+        snprintf(dynamicName, sizeof(dynamicName), "Enemy spawn %d", tile - 50);
+        return dynamicName;
+    }
+    if (tile >= 80 && tile <= 89) {
+        snprintf(dynamicName, sizeof(dynamicName), "Background %d", tile - 80);
+        return dynamicName;
+    }
+    if (tile == 99)
+        return "Goal";
     static const char* names[45] = {
         "Empty", "Brick", "Coin block", "Used coin block", "Hard block",
         "Ground", "Ground alt.", "Hidden block", "Cloud block", "Coin",
         "Spike", "Invisible / solid?", "Invisible / solid?",
-        "Invisible / solid?", "Invisible / solid?",
-        "Invisible / solid?", "Spring", "Invisible / solid?",
-        "Invisible / solid?", "Invisible / solid?",
+        "Invisible / solid?", "Invisible / solid?", "Invisible / solid?",
+        "Spring", "Invisible / solid?", "Invisible / solid?", "Invisible / solid?",
         "Yellow platform", "Yellow platform", "Yellow platform",
         "Yellow platform", "Yellow platform", "Yellow platform",
         "Yellow platform", "Yellow platform", "Yellow platform",
@@ -303,9 +389,8 @@ const char* TileName(int tile)
         "Vertical pipe end", "Vertical pipe middle", "Invisible / unknown",
         "Horizontal pipe end", "Horizontal pipe middle"
     };
-    return tile >= 0 && tile <= kMaximumTileId ? names[tile] : "Unknown";
+    return tile >= 0 && tile <= 44 ? names[tile] : "Unknown";
 }
-
 bool IsInvisibleTile(int tile)
 {
     return (tile >= 11 && tile <= 15) ||
@@ -345,6 +430,13 @@ void TileColor(int tile, Uint8& red, Uint8& green, Uint8& blue)
     case 30: red = 210; green = 70; blue = 70; break;
     case 40: case 41: case 43: case 44:
         red = 210; green = 120; blue = 65; break;
+    case 50: case 51: case 52: case 53: case 54: case 55: case 56: case 57: case 58: case 59:
+    case 60: case 61: case 62: case 63: case 64: case 65: case 66: case 67: case 68: case 69:
+    case 70: case 71: case 72: case 73: case 74: case 75: case 76: case 77: case 78: case 79:
+        red = 210; green = 105; blue = 95; break;
+    case 80: case 81: case 82: case 83: case 84: case 85: case 86: case 87: case 88: case 89:
+        red = 115; green = 150; blue = 185; break;
+    case 99: red = 245; green = 205; blue = 70; break;
     default: red = 130; green = 160; blue = 190; break;
     }
 }
@@ -369,59 +461,49 @@ void DrawPalette(int mouseX, int mouseY)
     const int panelX = 5;
     const int panelY = 40;
     const int buttonWidth = 101;
-    const int buttonHeight = 24;
-    FillBox(panelX, panelY, 320, 410, Rgb(28, 32, 45));
-    rectangleColor(screen, panelX, panelY, panelX + 319, panelY + 409,
+    const int buttonHeight = 29;
+    int pageCount = (kSupportedTileCount + kPalettePageSize - 1) / kPalettePageSize;
+    FillBox(panelX, panelY, 320, 360, Rgb(28, 32, 45));
+    rectangleColor(screen, panelX, panelY, panelX + 319, panelY + 359,
                    Rgb(115, 125, 145));
     DrawFormatString(panelX + 8, panelY + 5, Rgb(245, 245, 245),
                      "BRUSH PALETTE");
-    DrawFormatString(panelX + 8, panelY + 20, Rgb(155, 175, 200),
-                     "ID   GAME TILE");
+    DrawFormatString(panelX + 190, panelY + 5, Rgb(155, 205, 245),
+                     "PAGE %d/%d", palettePage + 1, pageCount);
+    DrawFormatString(panelX + 8, panelY + 22, Rgb(155, 175, 200),
+                     "Choose a tile   [ / ] changes page");
 
-    static const char* names[45] = {
-        "0 Empty", "1 Brick", "2 Coin block", "3 Used block", "4 Hard block",
-        "5 Ground", "6 Ground alt.", "7 Hidden block", "8 Cloud block",
-        "9 Coin", "10 Spike", "11 Invisible?", "12 Invisible?",
-        "13 Invisible?", "14 Invisible?", "15 Invisible?",
-        "16 Spring", "17 Invisible?", "18 Invisible?",
-        "19 Invisible?", "20 Yellow plat.", "21 Yellow plat.",
-        "22 Yellow plat.", "23 Yellow plat.", "24 Yellow plat.",
-        "25 Yellow plat.", "26 Yellow plat.", "27 Yellow plat.",
-        "28 Yellow plat.", "29 Yellow plat.", "30 Checkpoint",
-        "31 Invisible", "32 Invisible", "33 Invisible", "34 Invisible",
-        "35 Invisible", "36 Invisible", "37 Invisible", "38 Invisible",
-        "39 Invisible", "40 Vert. pipe end", "41 Vert. pipe mid",
-        "42 Invisible?", "43 Horiz. pipe end", "44 Horiz. pipe mid"
-    };
-
-    for (int tile = 1; tile <= kMaximumTileId; ++tile) {
-        int index = tile - 1;
-        int column = index % 3;
-        int row = index / 3;
+    for (int slot = 0; slot < kPalettePageSize; ++slot) {
+        int catalogIndex = palettePage * kPalettePageSize + slot;
+        if (catalogIndex >= kSupportedTileCount)
+            break;
+        int tile = kSupportedTileIds[catalogIndex];
+        int column = slot % 3;
+        int row = slot / 3;
         int x = panelX + 6 + column * 104;
-        int y = panelY + 42 + row * buttonHeight;
+        int y = panelY + 45 + row * buttonHeight;
         Uint8 red, green, blue;
         TileColor(tile, red, green, blue);
-        FillBox(x, y, buttonWidth - 5, buttonHeight - 3,
-                Rgb(38, 43, 57));
+        FillBox(x, y, buttonWidth - 5, buttonHeight - 3, Rgb(38, 43, 57));
         if (tile == 1 && grap[1][4]) {
-            DrawExtendGraphZ(x + 3, y + 4, 14, 14, grap[1][4], 0);
+            DrawExtendGraphZ(x + 3, y + 6, 14, 14, grap[1][4], 0);
         } else {
-            FillBox(x + 3, y + 4, 14, 14, Rgb(red, green, blue));
+            FillBox(x + 3, y + 6, 14, 14, Rgb(red, green, blue));
         }
-        rectangleColor(screen, x + 3, y + 4, x + 16, y + 17,
-                       tile == selectedTile ? Rgb(255, 235, 90)
-                                            : Rgb(15, 15, 20));
-        DrawString(x + 21, y + 6, names[tile],
-                   tile == selectedTile ? Rgb(255, 235, 90)
-                                        : Rgb(230, 235, 245));
+        rectangleColor(screen, x + 3, y + 6, x + 16, y + 19,
+                       tile == selectedTiles[0] ? Rgb(255, 235, 90)
+                                                : Rgb(15, 15, 20));
+        char label[48];
+        snprintf(label, sizeof(label), "%d %s", tile, TileName(tile));
+        DrawString(x + 21, y + 7, label,
+                   tile == selectedTiles[0] ? Rgb(255, 235, 90)
+                                            : Rgb(230, 235, 245));
         if (mouseX >= x && mouseX < x + buttonWidth - 5 &&
             mouseY >= y && mouseY < y + buttonHeight - 3) {
             rectangleColor(screen, x, y, x + buttonWidth - 6,
                            y + buttonHeight - 4, Rgb(255, 255, 255));
         }
     }
-
 }
 
 bool IsPaletteClick(int mouseX, int mouseY, int& clickedTile)
@@ -429,27 +511,29 @@ bool IsPaletteClick(int mouseX, int mouseY, int& clickedTile)
     const int panelX = 5;
     const int panelY = 40;
     const int buttonWidth = 101;
-    const int buttonHeight = 24;
-    for (int tile = 1; tile <= kMaximumTileId; ++tile) {
-        int index = tile - 1;
-        int column = index % 3;
-        int row = index / 3;
+    const int buttonHeight = 29;
+    for (int slot = 0; slot < kPalettePageSize; ++slot) {
+        int catalogIndex = palettePage * kPalettePageSize + slot;
+        if (catalogIndex >= kSupportedTileCount)
+            break;
+        int column = slot % 3;
+        int row = slot / 3;
         int x = panelX + 6 + column * 104;
-        int y = panelY + 42 + row * buttonHeight;
+        int y = panelY + 45 + row * buttonHeight;
         if (mouseX >= x && mouseX < x + buttonWidth - 5 &&
             mouseY >= y && mouseY < y + buttonHeight - 3) {
-            clickedTile = tile;
+            clickedTile = kSupportedTileIds[catalogIndex];
             return true;
         }
     }
     return false;
 }
-
 } // namespace
 
 void LevelEditorEnter()
 {
     playtesting = false;
+    MultiplayerInitialize();
     editorWidth = 100;
     editorTiles.clear();
     CreateDefaultLevel();
@@ -458,7 +542,17 @@ void LevelEditorEnter()
     else
         SetStatus("New level: starter floor created. Ctrl+S saves it.");
 
-    selectedTile = 1;
+    for (int player = 0; player < kMaximumEditorPlayers; ++player) {
+        selectedTiles[player] = 1;
+        editorCursorColumn[player] = 5.0 + player * 2.0;
+        editorCursorRow[player] = 12.0;
+        editorCursorInitialized[player] = player == 0;
+        brushToastFrames[player] = 0;
+        for (int button = 0; button < 8; ++button)
+            gamepadButtonWasDown[player][button] = false;
+    }
+    palettePage = 0;
+    controlsOpen = false;
     selectedTileValid = false;
     selectedColumn = -1;
     selectedRow = -1;
@@ -477,6 +571,8 @@ void LevelEditorEnter()
         previousKeys[i] = false;
     previousLeftMouse = false;
     previousRightMouse = false;
+    previousLeftMouse = false;
+    previousRightMouse = false;
     mainZ = 200;
     SDL_ShowCursor(SDL_ENABLE);
 }
@@ -485,6 +581,9 @@ void LevelEditorUpdate()
 {
     if (playtesting)
         return;
+
+    MultiplayerInitialize();
+    SDL_JoystickUpdate();
 
     int mouseX = -1;
     int mouseY = -1;
@@ -496,7 +595,17 @@ void LevelEditorUpdate()
     previousLeftMouse = leftNow;
     previousRightMouse = rightNow;
 
-    SelectBrushFromWheel(GetMouseWheelDelta());
+    if (KeyPressed(SDLK_F8))
+        controlsOpen = !controlsOpen;
+    if (controlsOpen) {
+        for (int player = 0; player < kMaximumEditorPlayers; ++player) {
+            if (brushToastFrames[player] > 0)
+                --brushToastFrames[player];
+        }
+        return;
+    }
+
+    SelectBrushFromWheel(GetMouseWheelDelta(), 0);
 
     if (KeyPressed(SDLK_F7)) {
         loggerOpen = !loggerOpen;
@@ -516,14 +625,14 @@ void LevelEditorUpdate()
             ? "Link mode selected. Trigger-link tools are coming in the next phase."
             : "Link mode off.");
     }
-    if (KeyPressed(SDLK_g)) {
+    if (KeyPressed(SDLK_g))
         gridVisible = !gridVisible;
-    }
     if (KeyPressed(SDLK_HOME)) {
         cameraColumn = 0.0;
         cameraRow = 0.0;
         zoom = 0.70;
     }
+
     bool plusPressed = KeyPressed(SDLK_EQUALS);
     bool keypadPlusPressed = KeyPressed(SDLK_KP_PLUS);
     bool minusPressed = KeyPressed(SDLK_MINUS);
@@ -533,10 +642,19 @@ void LevelEditorUpdate()
     if (minusPressed || keypadMinusPressed)
         zoom = std::max(0.45, zoom - 0.05);
 
-    if (KeyPressed(SDLK_LEFTBRACKET))
-        ResizeLevel(editorWidth - (ShiftDown() ? 500 : 100));
-    if (KeyPressed(SDLK_RIGHTBRACKET))
-        ResizeLevel(editorWidth + (ShiftDown() ? 500 : 100));
+    if (paletteOpen) {
+        int pageCount = (kSupportedTileCount + kPalettePageSize - 1) / kPalettePageSize;
+        if (KeyPressed(SDLK_LEFTBRACKET))
+            palettePage = (palettePage + pageCount - 1) % pageCount;
+        if (KeyPressed(SDLK_RIGHTBRACKET))
+            palettePage = (palettePage + 1) % pageCount;
+    } else {
+        if (KeyPressed(SDLK_LEFTBRACKET))
+            ResizeLevel(editorWidth - (ShiftDown() ? 500 : 100));
+        if (KeyPressed(SDLK_RIGHTBRACKET))
+            ResizeLevel(editorWidth + (ShiftDown() ? 500 : 100));
+    }
+
     if (ControlDown() && KeyPressed(SDLK_s)) {
         SetStatus(SaveLevel() ? "Saved: custom_levels/last.syo"
                               : "Save failed. Check folder permissions.");
@@ -599,17 +717,19 @@ void LevelEditorUpdate()
     hoveredTileId = 0;
     hoveredColumn = -1;
     hoveredRow = -1;
+    int mouseColumn = -1;
+    int mouseRow = -1;
     if (mouseX >= gridX && mouseY >= gridY &&
         mouseY < screen->h - 22) {
-        int column = static_cast<int>(cameraColumn +
+        mouseColumn = static_cast<int>(cameraColumn +
                        (mouseX - gridX) / cellSize);
-        int row = static_cast<int>(cameraRow +
+        mouseRow = static_cast<int>(cameraRow +
                        (mouseY - gridY) / cellSize);
-        if (column >= 0 && column < editorWidth &&
-            row >= 0 && row < kEditorRows) {
-            hoveredColumn = column;
-            hoveredRow = row;
-            hoveredTileId = TileAt(column, row);
+        if (mouseColumn >= 0 && mouseColumn < editorWidth &&
+            mouseRow >= 0 && mouseRow < kEditorRows) {
+            hoveredColumn = mouseColumn;
+            hoveredRow = mouseRow;
+            hoveredTileId = TileAt(mouseColumn, mouseRow);
         }
     }
 
@@ -618,65 +738,118 @@ void LevelEditorUpdate()
     cameraColumn = std::max(0.0, std::min(cameraColumn,
                           std::max(0.0, editorWidth - visibleColumns)));
     cameraRow = std::max(0.0, std::min(cameraRow,
-                       std::max(0.0, kEditorRows - visibleRows)));
+                          std::max(0.0, kEditorRows - visibleRows)));
 
-    // Palette selection and tile selection happen on the initial click.
     if (leftPressed && mouseX >= 0 && mouseY >= 0) {
         int paletteTile = 0;
         if (paletteOpen && IsPaletteClick(mouseX, mouseY, paletteTile)) {
-            selectedTile = paletteTile;
+            SetBrush(0, paletteTile);
             selectedTileValid = false;
-        } else if (mouseX >= gridX && mouseY >= gridY &&
-                   mouseY < screen->h - 22 && ShiftDown()) {
-            int column = static_cast<int>(cameraColumn +
-                           (mouseX - gridX) / cellSize);
-            int row = static_cast<int>(cameraRow +
-                           (mouseY - gridY) / cellSize);
-            if (column >= 0 && column < editorWidth &&
-                row >= 0 && row < kEditorRows &&
-                TileAt(column, row) != 0) {
-                selectedColumn = column;
-                selectedRow = row;
-                selectedTile = TileAt(column, row);
-                selectedTileValid = true;
-                SetStatus("Tile selected. Move it with WASD; Backspace deletes it.");
-            } else {
-                selectedTileValid = false;
-            }
+        } else if (mouseColumn >= 0 && ShiftDown() &&
+                   mouseRow >= 0 && TileAt(mouseColumn, mouseRow) != 0) {
+            selectedColumn = mouseColumn;
+            selectedRow = mouseRow;
+            SetBrush(0, TileAt(mouseColumn, mouseRow));
+            selectedTileValid = true;
+            SetStatus("Tile selected. Move it with WASD; Backspace deletes it.");
+        } else if (ShiftDown()) {
+            selectedTileValid = false;
         }
     }
 
-    // Hold left mouse and move to paint continuously across the level.
-    // Shift+left remains reserved for selecting a tile.
-    if (!inspectorOpen && leftNow && !ShiftDown() && mouseX >= gridX &&
-        mouseY >= gridY && mouseY < screen->h - 22) {
-        int column = static_cast<int>(cameraColumn +
-                       (mouseX - gridX) / cellSize);
-        int row = static_cast<int>(cameraRow +
-                       (mouseY - gridY) / cellSize);
-        if (column >= 0 && column < editorWidth &&
-            row >= 0 && row < kEditorRows) {
-            TileAt(column, row) = static_cast<unsigned char>(selectedTile);
+    if (!inspectorOpen && leftNow && !ShiftDown() && mouseColumn >= 0 &&
+        mouseRow >= 0 && mouseX >= gridX && mouseY >= gridY &&
+        mouseY < screen->h - 22) {
+        TileAt(mouseColumn, mouseRow) = static_cast<unsigned char>(selectedTiles[0]);
+        int index = IndexFor(mouseColumn, mouseRow);
+        editorBlockKind[index] = 0;
+        editorBreakOnContact[index] = 0;
+        editorReward[index] = 0;
+        selectedTileValid = false;
+    }
+
+    if (!inspectorOpen && rightNow && mouseColumn >= 0 && mouseRow >= 0 &&
+        mouseX >= gridX && mouseY >= gridY && mouseY < screen->h - 22) {
+        TileAt(mouseColumn, mouseRow) = 0;
+        int index = IndexFor(mouseColumn, mouseRow);
+        editorBlockKind[index] = 0;
+        editorBreakOnContact[index] = 0;
+        editorReward[index] = 0;
+        if (selectedTileValid && selectedColumn == mouseColumn &&
+            selectedRow == mouseRow)
+            selectedTileValid = false;
+    }
+
+    int playerCount = MultiplayerGetPlayerCount();
+    if (playerCount > kMaximumEditorPlayers)
+        playerCount = kMaximumEditorPlayers;
+    for (int player = 1; player < playerCount; ++player) {
+        SDL_Joystick* pad = MultiplayerGetController(player);
+        if (!pad) {
+            for (int button = 0; button < 8; ++button)
+                gamepadButtonWasDown[player][button] = false;
+            continue;
+        }
+
+        if (!editorCursorInitialized[player]) {
+            editorCursorColumn[player] = std::min(editorWidth - 1.0, 5.0 + player * 2.0);
+            editorCursorRow[player] = 12.0;
+            editorCursorInitialized[player] = true;
+        }
+
+        int axisX = SDL_JoystickNumAxes(pad) > 0
+            ? SDL_JoystickGetAxis(pad, 0) : 0;
+        int axisY = SDL_JoystickNumAxes(pad) > 1
+            ? SDL_JoystickGetAxis(pad, 1) : 0;
+        double moveX = (abs(axisX) > 7000) ? (axisX / 32768.0) * 0.20 : 0.0;
+        double moveY = (abs(axisY) > 7000) ? (axisY / 32768.0) * 0.20 : 0.0;
+        if (SDL_JoystickNumHats(pad) > 0) {
+            Uint8 hat = SDL_JoystickGetHat(pad, 0);
+            if (hat & SDL_HAT_LEFT) moveX -= 0.20;
+            if (hat & SDL_HAT_RIGHT) moveX += 0.20;
+            if (hat & SDL_HAT_UP) moveY -= 0.20;
+            if (hat & SDL_HAT_DOWN) moveY += 0.20;
+        }
+        editorCursorColumn[player] = std::max(0.0, std::min(
+            editorCursorColumn[player] + moveX, editorWidth - 0.001));
+        editorCursorRow[player] = std::max(0.0, std::min(
+            editorCursorRow[player] + moveY, kEditorRows - 0.001));
+
+        bool buttons[8] = {false, false, false, false, false, false, false, false};
+        bool pressed[8] = {false, false, false, false, false, false, false, false};
+        for (int button = 0; button < 8; ++button) {
+            buttons[button] = SDL_JoystickNumButtons(pad) > button &&
+                              SDL_JoystickGetButton(pad, button) != 0;
+            pressed[button] = buttons[button] && !gamepadButtonWasDown[player][button];
+            gamepadButtonWasDown[player][button] = buttons[button];
+        }
+
+        if (pressed[4]) CycleBrush(player, -1);
+        if (pressed[5]) CycleBrush(player, 1);
+
+        int column = static_cast<int>(editorCursorColumn[player]);
+        int row = static_cast<int>(editorCursorRow[player]);
+        if (column < 0 || column >= editorWidth || row < 0 || row >= kEditorRows)
+            continue;
+
+        if (pressed[2] && TileAt(column, row) != 0)
+            SetBrush(player, TileAt(column, row));
+
+        if (!inspectorOpen && buttons[0]) {
+            TileAt(column, row) = static_cast<unsigned char>(selectedTiles[player]);
             int index = IndexFor(column, row);
             editorBlockKind[index] = 0;
             editorBreakOnContact[index] = 0;
             editorReward[index] = 0;
             selectedTileValid = false;
         }
-    }
-
-    // Right mouse can also be held and dragged to erase continuously.
-    if (!inspectorOpen && rightNow && mouseX >= gridX && mouseY >= gridY &&
-        mouseY < screen->h - 22) {
-        int column = static_cast<int>(cameraColumn +
-                       (mouseX - gridX) / cellSize);
-        int row = static_cast<int>(cameraRow +
-                       (mouseY - gridY) / cellSize);
-        if (column >= 0 && column < editorWidth &&
-            row >= 0 && row < kEditorRows) {
+        if (!inspectorOpen && buttons[1]) {
             TileAt(column, row) = 0;
-            if (selectedTileValid && selectedColumn == column &&
-                selectedRow == row)
+            int index = IndexFor(column, row);
+            editorBlockKind[index] = 0;
+            editorBreakOnContact[index] = 0;
+            editorReward[index] = 0;
+            if (selectedTileValid && selectedColumn == column && selectedRow == row)
                 selectedTileValid = false;
         }
     }
@@ -697,6 +870,10 @@ void LevelEditorUpdate()
         }
     }
 
+    for (int player = 0; player < kMaximumEditorPlayers; ++player) {
+        if (brushToastFrames[player] > 0)
+            --brushToastFrames[player];
+    }
     if (statusFrames > 0)
         --statusFrames;
 }
@@ -713,7 +890,7 @@ void LevelEditorRender()
 
     DrawFormatString(7, 8, Rgb(245, 245, 245),
                      "LEVEL EDITOR  |  %d x 17  |  Brush %d  |  Zoom %d%%",
-                     editorWidth, selectedTile, static_cast<int>(zoom * 100));
+                     editorWidth, selectedTiles[0], static_cast<int>(zoom * 100));
     DrawFormatString(screen->w - 108, 8, Rgb(205, 215, 230),
                      "Tiles: %d", TileCount());
 
@@ -783,6 +960,57 @@ void LevelEditorRender()
     if (paletteOpen)
         DrawPalette(-1, -1);
 
+    // Each connected controller owns a separate cursor and brush.
+    int editorPlayerCount = MultiplayerGetPlayerCount();
+    if (editorPlayerCount > kMaximumEditorPlayers)
+        editorPlayerCount = kMaximumEditorPlayers;
+    for (int player = 1; player < editorPlayerCount; ++player) {
+        if (!MultiplayerGetController(player) || !editorCursorInitialized[player])
+            continue;
+        double cursorX = gridX + (editorCursorColumn[player] - cameraColumn) * cellSize;
+        double cursorY = gridY + (editorCursorRow[player] - cameraRow) * cellSize;
+        if (cursorX < gridX - 8 || cursorX > screen->w ||
+            cursorY < gridY - 8 || cursorY > screen->h - 22)
+            continue;
+        Uint8 red, green, blue;
+        EditorPlayerColor(player, red, green, blue);
+        Uint32 color = Rgb(red, green, blue);
+        int cx = static_cast<int>(cursorX);
+        int cy = static_cast<int>(cursorY);
+        rectangleColor(screen, cx + 1, cy + 1,
+                       cx + static_cast<int>(cellSize) - 2,
+                       cy + static_cast<int>(cellSize) - 2, color);
+        DrawFormatString(cx + 2, cy - 12, color, "P%d", player + 1);
+        if (brushToastFrames[player] > 0) {
+            int fade = brushToastFrames[player] * 255 / 90;
+            Uint8 tr = static_cast<Uint8>(red * fade / 255);
+            Uint8 tg = static_cast<Uint8>(green * fade / 255);
+            Uint8 tb = static_cast<Uint8>(blue * fade / 255);
+            char toast[72];
+            snprintf(toast, sizeof(toast), "ID %d: %s",
+                     selectedTiles[player], TileName(selectedTiles[player]));
+            int toastX = std::max(gridX, std::min(cx - 12, screen->w - 150));
+            int toastY = std::max(gridY + 2, cy - 31);
+            FillBox(toastX - 3, toastY - 2, 150, 17, Rgb(22, 27, 38));
+            DrawString(toastX, toastY, toast, Rgb(tr, tg, tb));
+        }
+    }
+
+    // Player 1 uses the mouse, but gets the same brief brush-name pop-up.
+    if (brushToastFrames[0] > 0 && mouseX >= gridX && mouseY >= gridY) {
+        Uint8 red, green, blue;
+        EditorPlayerColor(0, red, green, blue);
+        int fade = brushToastFrames[0] * 255 / 90;
+        char toast[72];
+        snprintf(toast, sizeof(toast), "ID %d: %s", selectedTiles[0],
+                 TileName(selectedTiles[0]));
+        int toastX = std::max(gridX, std::min(mouseX - 12, screen->w - 150));
+        int toastY = std::max(gridY + 2, mouseY - 31);
+        FillBox(toastX - 3, toastY - 2, 150, 17, Rgb(22, 27, 38));
+        DrawString(toastX, toastY, toast,
+                   Rgb(red * fade / 255, green * fade / 255, blue * fade / 255));
+    }
+
     if (loggerOpen) {
         const int panelX = screen->w - 238;
         const int panelY = 42;
@@ -813,7 +1041,7 @@ void LevelEditorRender()
                        "Move cursor over a map cell.", Rgb(220, 225, 235));
         }
         DrawFormatString(panelX + 9, panelY + 91, Rgb(155, 175, 195),
-                         "Brush %d  |  Placed: %d", selectedTile, TileCount());
+                         "P1 Brush %d  |  Placed: %d", selectedTiles[0], TileCount());
     }
 
     if (inspectorOpen && selectedTileValid) {
@@ -849,12 +1077,62 @@ void LevelEditorRender()
                    Rgb(245, 220, 125));
     else
         DrawFormatString(6, screen->h - 17, Rgb(220, 225, 235),
-                         "LMB place  |  RMB erase  |  Wheel brush  |  P test  |  F7 logger");
+                         "Mouse: place/erase  |  Wheel: brush  |  P test  |  F8 controls");
 
     if (selectedTileValid) {
         DrawFormatString(6, screen->h - 38, Rgb(255, 240, 100),
-                         "Selected: tile %d at (%d, %d)",
-                         selectedTile, selectedColumn, selectedRow);
+                         "Selected tile %d at (%d, %d)",
+                         selectedTiles[0], selectedColumn, selectedRow);
+    } else {
+        int count = MultiplayerGetPlayerCount();
+        if (count > kMaximumEditorPlayers) count = kMaximumEditorPlayers;
+        int x = 6;
+        for (int player = 0; player < count; ++player) {
+            Uint8 red, green, blue;
+            EditorPlayerColor(player, red, green, blue);
+            DrawFormatString(x, screen->h - 38, Rgb(red, green, blue),
+                             "P%d:%d", player + 1, selectedTiles[player]);
+            x += 54;
+        }
+    }
+
+    if (controlsOpen) {
+        FillBox(18, 20, screen->w - 36, screen->h - 40, Rgb(19, 24, 36));
+        rectangleColor(screen, 18, 20, screen->w - 19, screen->h - 21,
+                       Rgb(120, 155, 205));
+        DrawFormatString(32, 31, Rgb(255, 245, 145),
+                         "EDITOR CONTROLS  [F8 to close]");
+        DrawString(32, 57, "P1  MOUSE + KEYBOARD", Rgb(245, 245, 255));
+        DrawString(48, 76, "Left click: place   Right click: erase   Wheel: change tile",
+                   Rgb(205, 215, 230));
+        DrawString(48, 94, "Shift + left click: pick/move tile   Tab: palette",
+                   Rgb(205, 215, 230));
+        DrawString(48, 112, "Arrow keys: move camera   +/-: zoom   Home: reset view",
+                   Rgb(205, 215, 230));
+        DrawString(32, 142, "GAMEPAD PLAYERS  (each pad has its own cursor + tile brush)",
+                   Rgb(145, 205, 255));
+        DrawString(48, 161, "Left stick / D-pad: move cursor   A (button 1): place",
+                   Rgb(205, 215, 230));
+        DrawString(48, 179, "B (button 2): erase   X (button 3): copy tile under cursor",
+                   Rgb(205, 215, 230));
+        DrawString(48, 197, "LB / RB (buttons 5 / 6): previous / next tile",
+                   Rgb(205, 215, 230));
+        DrawString(32, 227, "SHARED EDITOR", Rgb(145, 205, 255));
+        DrawString(48, 246, "P: test level   Ctrl+S: save   Ctrl+O: load   F7: tile logger",
+                   Rgb(205, 215, 230));
+        DrawString(48, 264, "G: grid   L: linking mode   Backspace: delete selected tile",
+                   Rgb(205, 215, 230));
+        int count = MultiplayerGetPlayerCount();
+        if (count > kMaximumEditorPlayers) count = kMaximumEditorPlayers;
+        for (int player = 1; player < count; ++player) {
+            Uint8 red, green, blue;
+            EditorPlayerColor(player, red, green, blue);
+            DrawFormatString(32, 300 + (player - 1) * 14, Rgb(red, green, blue),
+                             "P%d uses Gamepad %d", player + 1, player);
+        }
+        if (count <= 1)
+            DrawString(32, 300, "No gamepads detected. Connect one before starting the game.",
+                       Rgb(190, 200, 215));
     }
 }
 
