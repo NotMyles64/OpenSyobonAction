@@ -61,6 +61,8 @@ std::vector<unsigned char> editorTiles;
 std::vector<unsigned char> editorBlockKind;
 std::vector<unsigned char> editorBreakOnContact;
 std::vector<unsigned char> editorReward;
+std::vector<LevelEditorEntity> editorEntities;
+bool entityLayerVisible = true;
 int editorWidth = 100;
 int selectedTiles[kMaximumEditorPlayers] = {1, 1, 1, 1, 1, 1, 1, 1};
 double editorCursorColumn[kMaximumEditorPlayers] = {0};
@@ -554,6 +556,14 @@ bool IsPaletteClick(int mouseX, int mouseY, int& clickedTile)
 }
 } // namespace
 
+void LevelEditorSetOriginalEntities(const LevelEditorEntity* entities, int count)
+{
+    editorEntities.clear();
+    if (!entities || count <= 0)
+        return;
+    editorEntities.assign(entities, entities + count);
+}
+
 void LevelEditorEnter()
 {
     playtesting = false;
@@ -678,6 +688,10 @@ void LevelEditorUpdate()
 
     SelectBrushFromWheel(GetMouseWheelDelta(), 0);
 
+    if (KeyPressed(SDLK_F10)) {
+        entityLayerVisible = !entityLayerVisible;
+        SetStatus(entityLayerVisible ? "Entity layer visible (F10)." : "Entity layer hidden (F10).");
+    }
     if (KeyPressed(SDLK_F7)) {
         loggerOpen = !loggerOpen;
         SetStatus(loggerOpen ? "Tile logger enabled (F7)." : "Tile logger hidden (F7).");
@@ -983,8 +997,9 @@ void LevelEditorRender()
     DrawFormatString(7, 8, Rgb(245, 245, 245),
                      "LEVEL EDITOR  |  %d x 17  |  Brush %d  |  Zoom %d%%",
                      editorWidth, selectedTiles[0], static_cast<int>(zoom * 100));
-    DrawFormatString(screen->w - 108, 8, Rgb(205, 215, 230),
-                     "Tiles: %d", TileCount());
+    DrawFormatString(screen->w - 200, 8, Rgb(205, 215, 230),
+                     "Tiles: %d  Entities: %d", TileCount(),
+                     static_cast<int>(editorEntities.size()));
 
     double cellSize = 29.0 * zoom;
     int gridX = paletteOpen ? 330 : 0;
@@ -1052,6 +1067,31 @@ void LevelEditorRender()
                 lineColor(screen, x, y, x + size, y, gridColor);
                 lineColor(screen, x, y, x, y + size, gridColor);
             }
+        }
+    }
+
+    if (entityLayerVisible) {
+        for (size_t i = 0; i < editorEntities.size(); ++i) {
+            const LevelEditorEntity& entity = editorEntities[i];
+            double worldColumn = entity.x / 29.0;
+            double worldRow = entity.y / 29.0;
+            int x = gridX + static_cast<int>((worldColumn - cameraColumn) * cellSize);
+            int y = gridY + static_cast<int>((worldRow - cameraRow) * cellSize);
+            if (x < gridX - 24 || x > screen->w + 24 ||
+                y < gridY - 24 || y > screen->h - 22 + 24)
+                continue;
+            int markerSize = std::max(8, static_cast<int>(12 * zoom));
+            Uint32 color = entity.kind == 0 ? Rgb(255, 90, 90)
+                         : entity.kind == 1 ? Rgb(255, 205, 65)
+                                            : Rgb(90, 190, 255);
+            FillBox(x - markerSize / 2, y - markerSize / 2,
+                    markerSize, markerSize, color);
+            rectangleColor(screen, x - markerSize / 2, y - markerSize / 2,
+                           x + markerSize / 2, y + markerSize / 2,
+                           Rgb(20, 24, 30));
+            DrawFormatString(x + markerSize / 2 + 2, y - 7, color,
+                             "%c%d", entity.kind == 0 ? 'T' :
+                             entity.kind == 1 ? 'E' : 'S', entity.type);
         }
     }
 
