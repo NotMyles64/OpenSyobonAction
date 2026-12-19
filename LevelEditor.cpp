@@ -636,6 +636,7 @@ void LevelEditorUpdate()
     bool leftNow = (mouseButtons & SDL_BUTTON(1)) != 0;
     bool rightNow = (mouseButtons & SDL_BUTTON(3)) != 0;
     bool leftPressed = leftNow && !previousLeftMouse;
+    bool rightPressed = rightNow && !previousRightMouse;
     previousLeftMouse = leftNow;
     previousRightMouse = rightNow;
 
@@ -952,7 +953,40 @@ void LevelEditorUpdate()
         selectedTileValid = false;
     }
 
-    if (linkingMode && rightNow && mouseColumn >= 0 && mouseRow >= 0 &&
+    // Right-clicking a T marker deletes the marker and all of its links.
+    // This takes priority over block unlinking/erasing at the same screen position.
+    bool deletedTrapMarker = false;
+    if (rightPressed && entityLayerVisible) {
+        int clickedRightEntity = -1;
+        int bestDistance = 18 * 18;
+        for (size_t i = 0; i < editorEntities.size(); ++i) {
+            const LevelEditorEntity& entity = editorEntities[i];
+            double worldColumn = entity.x / 29.0;
+            double worldRow = entity.y / 29.0;
+            int ex = gridX + static_cast<int>((worldColumn - cameraColumn) * cellSize);
+            int ey = gridY + static_cast<int>((worldRow - cameraRow) * cellSize);
+            int dx = mouseX - ex;
+            int dy = mouseY - ey;
+            int distance = dx * dx + dy * dy;
+            if (distance <= bestDistance) {
+                bestDistance = distance;
+                clickedRightEntity = static_cast<int>(i);
+            }
+        }
+        if (clickedRightEntity >= 0 &&
+            editorEntities[clickedRightEntity].kind == 0) {
+            editorEntities.erase(editorEntities.begin() + clickedRightEntity);
+            if (linkingEntityIndex == clickedRightEntity)
+                linkingEntityIndex = -1;
+            else if (linkingEntityIndex > clickedRightEntity)
+                --linkingEntityIndex;
+            SetStatus("T marker deleted and all its linked blocks unlinked.");
+            deletedTrapMarker = true;
+        }
+    }
+
+    if (!deletedTrapMarker && linkingMode && rightPressed &&
+        mouseColumn >= 0 && mouseRow >= 0 &&
         mouseX >= gridX && mouseY >= gridY && mouseY < screen->h - 22) {
         if (linkingEntityIndex >= 0 &&
             linkingEntityIndex < static_cast<int>(editorEntities.size())) {
@@ -963,8 +997,8 @@ void LevelEditorUpdate()
         }
     }
 
-    if (!linkingMode && !trapPlacementMode && !inspectorOpen &&
-        rightNow && mouseColumn >= 0 && mouseRow >= 0 &&
+    if (!deletedTrapMarker && !linkingMode && !trapPlacementMode && !inspectorOpen &&
+        rightPressed && mouseColumn >= 0 && mouseRow >= 0 &&
         mouseX >= gridX && mouseY >= gridY && mouseY < screen->h - 22) {
         TileAt(mouseColumn, mouseRow) = 0;
         int index = IndexFor(mouseColumn, mouseRow);
