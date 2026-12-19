@@ -3,6 +3,7 @@
 // Title-screen level selection state (F1 opens/closes the selector).
 static bool levelSelectActive = false;
 static bool levelSelectF1WasDown = false;
+static bool hardModeActive = false;
 
 // プログラムは WinMain から始まります
 //Changed to ansi c++ main()
@@ -4486,10 +4487,15 @@ void Mainprogram()
             }
         }
 
-        // Start at the selected level, or the default World 1-1.
-        if (CheckHitKey(KEY_INPUT_RETURN) ||
-            CheckHitKey(SDLK_KP_ENTER) ||
-            CheckHitKey(KEY_INPUT_Z)) {
+        // Shift + Enter starts the trap-heavy remix. All other start
+        // inputs keep the original difficulty.
+        bool enterDown = CheckHitKey(KEY_INPUT_RETURN) ||
+                         CheckHitKey(SDLK_KP_ENTER);
+        bool shiftDown = CheckHitKey(SDLK_LSHIFT) ||
+                         CheckHitKey(SDLK_RSHIFT);
+        bool startWithEnter = enterDown || CheckHitKey(KEY_INPUT_Z);
+        if (startWithEnter) {
+            hardModeActive = enterDown && shiftDown;
             levelSelectActive = false;
             mainZ = 10;
             zxon = 0;
@@ -5193,6 +5199,29 @@ void stage()
 	    }
 	}
 	tyuukan += xx[17];
+    }
+    // Hard Mode remix: add eight extra falling hazards to every original
+    // level. Four drop from above and four fall from ground-level ledges.
+    // The original tile map and existing traps remain untouched.
+    if (hardModeActive) {
+        static const int hardTrapColumns[8] = { 18, 33, 48, 63, 78, 93, 108, 123 };
+        for (int i = 0; i < 8 && sco < smax; ++i) {
+            int trapIndex = sco++;
+            int column = hardTrapColumns[i] + ((sta * 3 + stb * 5) % 4);
+            sa[trapIndex] = column * 29 * 100;
+            sc[trapIndex] = (i < 4) ? 9000 : 6000;
+            sd[trapIndex] = 3000;
+            sgtype[trapIndex] = 0;
+            sr[trapIndex] = 0;
+            sxtype[trapIndex] = 0;
+            if (i < 4) {
+                sb[trapIndex] = (4 * 29 - 12) * 100;
+                stype[trapIndex] = 51;
+            } else {
+                sb[trapIndex] = (13 * 29 - 12) * 100;
+                stype[trapIndex] = 52;
+            }
+        }
     }
 //tyobi(1,2,3);
 
