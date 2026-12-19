@@ -659,6 +659,7 @@ void LevelEditorUpdate()
         return;
     }
     if (KeyPressed(SDLK_F9)) {
+        controlsOpen = false;
         originalStagePickerOpen = true;
         originalStagePickerSelection = 0;
         SetStatus("Choose an original level to preload.");
@@ -1272,7 +1273,7 @@ void LevelEditorRender()
         DrawString(32, 286, "SHARED EDITOR", Rgb(145, 205, 255));
         DrawString(48, 305, "P: test   Ctrl+S: save   Ctrl+O: load   F7: logger",
                    Rgb(205, 215, 230));
-        DrawString(48, 323, "G: grid   L: linking mode   Backspace: delete selected tile",
+        DrawString(48, 323, "F9: preload original level   G: grid   L: link   Backspace: delete",
                    Rgb(205, 215, 230));
         int count = MultiplayerGetPlayerCount();
         if (count > kMaximumEditorPlayers) count = kMaximumEditorPlayers;
