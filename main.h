@@ -122,7 +122,7 @@ double pai = 3.1415926535;
 
 
 //地面
-#define smax 31
+#define smax 128
 int sx, sco;
 int sa[smax], sb[smax], sc[smax], sd[smax], stype[smax], sxtype[smax],
     sr[smax];
