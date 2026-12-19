@@ -1,4 +1,5 @@
 #include <algorithm>
+#include <vector>
 #include "main.h"
 #include "LevelEditor.h"
 
