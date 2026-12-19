@@ -232,9 +232,11 @@ void DrawFormatString(int a, int b, Uint32 color, const char *str, ...)
 #define KEY_INPUT_ESCAPE SDLK_ESCAPE
 
 bool ex = false;
+static int mouseWheelDelta = 0;
 
 void UpdateKeys()
 {
+    mouseWheelDelta = 0;
     SDL_Event event;
     while (SDL_PollEvent(&event)) {
 	switch (event.type) {
@@ -243,6 +245,10 @@ void UpdateKeys()
 	    break;
 	case SDL_KEYUP:
 	    keysHeld[event.key.keysym.sym] = false;
+	    break;
+	case SDL_MOUSEBUTTONDOWN:
+	    if (event.button.button == 4) ++mouseWheelDelta;
+	    else if (event.button.button == 5) --mouseWheelDelta;
 	    break;
 	case SDL_JOYAXISMOTION:
 	    // Controllers are read per player by Multiplayer.cpp.
@@ -274,6 +280,47 @@ void UpdateKeys()
     previousF4 = f4;
     previousF5 = f5;
     previousEnter = enter;
+}
+
+void GetMousePosition(int* x, int* y)
+{
+    int mouseX = 0;
+    int mouseY = 0;
+    SDL_GetMouseState(&mouseX, &mouseY);
+    SDL_Surface* display = SDL_GetVideoSurface();
+    if (!screen || !display) {
+        if (x) *x = -1;
+        if (y) *y = -1;
+        return;
+    }
+
+    double scaleX = (double)display->w / (double)screen->w;
+    double scaleY = (double)display->h / (double)screen->h;
+    double scale = scaleX < scaleY ? scaleX : scaleY;
+    int destinationWidth = (int)(screen->w * scale);
+    int destinationHeight = (int)(screen->h * scale);
+    int destinationX = (display->w - destinationWidth) / 2;
+    int destinationY = (display->h - destinationHeight) / 2;
+
+    if (mouseX < destinationX || mouseY < destinationY ||
+        mouseX >= destinationX + destinationWidth ||
+        mouseY >= destinationY + destinationHeight) {
+        if (x) *x = -1;
+        if (y) *y = -1;
+        return;
+    }
+    if (x) *x = (int)((mouseX - destinationX) / scale);
+    if (y) *y = (int)((mouseY - destinationY) / scale);
+}
+
+Uint8 GetMouseButtons()
+{
+    return SDL_GetMouseState(NULL, NULL);
+}
+
+int GetMouseWheelDelta()
+{
+    return mouseWheelDelta;
 }
 
 byte ProcessMessage()
