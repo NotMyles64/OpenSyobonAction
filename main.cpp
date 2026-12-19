@@ -4522,7 +4522,7 @@ void Mainprogram()
         bool shiftDown = CheckHitKey(SDLK_LSHIFT) ||
                          CheckHitKey(SDLK_RSHIFT);
         bool startWithEnter = enterDown || CheckHitKey(KEY_INPUT_Z);
-        if (startWithEnter) {
+        if (mainZ == 100 && startWithEnter) {
             hardModeActive = enterDown && shiftDown;
             levelSelectActive = false;
             mainZ = 10;
