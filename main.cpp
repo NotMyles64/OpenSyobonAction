@@ -5112,17 +5112,21 @@ void stage()
 
     int stageColumnCount = 1001;
     int customLevelWidth = 0;
-    bool loadingCustomLevel =
-        LevelEditorCopyStageData(stagedate, &customLevelWidth);
+    bool loadingCustomLevel = LevelEditorIsPlaytesting();
 
     if (loadingCustomLevel) {
         // Do not load stagep(): it creates the original 1-1 map, traps,
-        // enemies and scenery before the custom map is copied.
-        // stagecls() has already cleared all gameplay object arrays.
+        // enemies and scenery. Clear its tile grid before copying the
+        // custom level, while stagecls() has cleared the object arrays.
         for (int row = 0; row < 17; ++row) {
             for (int column = 0; column <= 5000; ++column)
                 stagedate[row][column] = 0;
         }
+        loadingCustomLevel =
+            LevelEditorCopyStageData(stagedate, &customLevelWidth);
+    }
+
+    if (loadingCustomLevel) {
         stageColumnCount = customLevelWidth;
         scrollx = (customLevelWidth > 19)
             ? (customLevelWidth - 19) * 2900 : 0;
