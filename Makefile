@@ -3,7 +3,7 @@ CXXFLAGS := -O2 -Wall $(shell sdl-config --cflags)
 SDL_LIBS := $(shell sdl-config --libs)
 
 TARGET := SyobonAction
-OBJECTS := main.o loadg.o DxLib.o Multiplayer.o
+OBJECTS := main.o loadg.o DxLib.o Multiplayer.o LevelEditor.o
 
 $(TARGET): $(OBJECTS)
 	$(CXX) $(OBJECTS) -o $(TARGET) $(SDL_LIBS) -lSDL_gfx -lSDL_image -lSDL_mixer -lSDL_ttf -lm
@@ -19,6 +19,9 @@ DxLib.o: DxLib.cpp DxLib.h joyconfig.h
 
 Multiplayer.o: Multiplayer.cpp Multiplayer.h DxLib.h joyconfig.h
 	$(CXX) $(CXXFLAGS) -c Multiplayer.cpp -o Multiplayer.o
+
+LevelEditor.o: LevelEditor.cpp LevelEditor.h main.h DxLib.h Multiplayer.h
+	$(CXX) $(CXXFLAGS) -c LevelEditor.cpp -o LevelEditor.o
 
 .PHONY: clean
 clean:
