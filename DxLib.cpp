@@ -342,6 +342,9 @@ void DrawTurnGraphZ(int a, int b, SDL_Surface * mx)
         offset.y = b;
 
         SDL_Surface *flipped = zoomSurface(mx, -1, 1, 0);
+        // zoomSurface can fail when SDL cannot allocate another surface.
+        // Never dereference a failed allocation during gameplay rendering.
+        if (!flipped) return;
         SDL_SetColorKey(flipped, SDL_SRCCOLORKEY,
                 SDL_MapRGB(flipped->format, 9 * 16 + 9, 255, 255));
         SDL_BlitSurface(flipped, NULL, screen, &offset);
@@ -358,6 +361,8 @@ void DrawVertTurnGraph(int a, int b, SDL_Surface * mx)
         offset.y = b - mx->h / 2;
 
         SDL_Surface *flipped = rotozoomSurface(mx, 180, 1, 0);
+        // rotozoomSurface can fail if it cannot allocate the rotated surface.
+        if (!flipped) return;
         SDL_SetColorKey(flipped, SDL_SRCCOLORKEY,
                 SDL_MapRGB(flipped->format, 9 * 16 + 9, 255, 255));
         SDL_BlitSurface(flipped, NULL, screen, &offset);
