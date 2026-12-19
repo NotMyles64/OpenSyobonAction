@@ -276,50 +276,81 @@ void DrawPalette(int mouseX, int mouseY)
 {
     const int panelX = 5;
     const int panelY = 40;
-    const int buttonWidth = 30;
-    const int buttonHeight = 25;
-    FillBox(panelX, panelY, 132, 166, Rgb(28, 32, 45));
-    rectangleColor(screen, panelX, panelY, panelX + 131, panelY + 165,
+    const int buttonWidth = 101;
+    const int buttonHeight = 24;
+    FillBox(panelX, panelY, 214, 302, Rgb(28, 32, 45));
+    rectangleColor(screen, panelX, panelY, panelX + 213, panelY + 301,
                    Rgb(115, 125, 145));
-    DrawFormatString(panelX + 7, panelY + 5, Rgb(245, 245, 245),
-                     "TILE MENU");
+    DrawFormatString(panelX + 8, panelY + 5, Rgb(245, 245, 245),
+                     "BRUSH PALETTE");
+    DrawFormatString(panelX + 8, panelY + 20, Rgb(155, 175, 200),
+                     "ID   GAME TILE");
+
+    static const char* names[20] = {
+        "0  Empty / air",
+        "1  Brick",
+        "2  Coin",
+        "3  Empty tile",
+        "4  Platform base",
+        "5  Ground",
+        "6  Ground (alt.)",
+        "7  Hidden block",
+        "8  Special tile 8",
+        "9  Coin pickup",
+        "10 Special tile 10",
+        "11 Special tile 11",
+        "12 Special tile 12",
+        "13 Special tile 13",
+        "14 Special tile 14",
+        "15 Special tile 15",
+        "16 Special tile 16",
+        "17 Special tile 17",
+        "18 Special tile 18",
+        "19 Special tile 19"
+    };
+
     for (int tile = 1; tile <= 19; ++tile) {
         int index = tile - 1;
-        int column = index % 4;
-        int row = index / 4;
-        int x = panelX + 7 + column * 31;
-        int y = panelY + 25 + row * 27;
+        int column = index % 2;
+        int row = index / 2;
+        int x = panelX + 6 + column * buttonWidth;
+        int y = panelY + 42 + row * buttonHeight;
         Uint8 red, green, blue;
         TileColor(tile, red, green, blue);
-        FillBox(x, y, buttonWidth - 4, buttonHeight - 4,
-                Rgb(red, green, blue));
-        rectangleColor(screen, x, y, x + buttonWidth - 5,
-                       y + buttonHeight - 5,
+        FillBox(x, y, buttonWidth - 5, buttonHeight - 3,
+                Rgb(38, 43, 57));
+        FillBox(x + 3, y + 4, 14, 14, Rgb(red, green, blue));
+        rectangleColor(screen, x + 3, y + 4, x + 16, y + 17,
                        tile == selectedTile ? Rgb(255, 235, 90)
-                                             : Rgb(15, 15, 20));
-        DrawFormatString(x + 8, y + 4, Rgb(255, 255, 255), "%d", tile);
-        if (mouseX >= x && mouseX < x + buttonWidth - 4 &&
-            mouseY >= y && mouseY < y + buttonHeight - 4) {
-            rectangleColor(screen, x, y, x + buttonWidth - 5,
-                           y + buttonHeight - 5, Rgb(255, 255, 255));
+                                            : Rgb(15, 15, 20));
+        DrawString(x + 21, y + 6, names[tile],
+                   tile == selectedTile ? Rgb(255, 235, 90)
+                                        : Rgb(230, 235, 245));
+        if (mouseX >= x && mouseX < x + buttonWidth - 5 &&
+            mouseY >= y && mouseY < y + buttonHeight - 3) {
+            rectangleColor(screen, x, y, x + buttonWidth - 6,
+                           y + buttonHeight - 4, Rgb(255, 255, 255));
         }
     }
+
+    DrawFormatString(panelX + 8, panelY + 284, Rgb(155, 175, 200),
+                     "10-19: special IDs");
 }
 
 bool IsPaletteClick(int mouseX, int mouseY, int& clickedTile)
 {
     const int panelX = 5;
     const int panelY = 40;
-    const int buttonWidth = 31;
-    const int buttonHeight = 27;
+    const int buttonWidth = 101;
+    const int buttonHeight = 24;
     for (int tile = 1; tile <= 19; ++tile) {
         int index = tile - 1;
-        int column = index % 4;
-        int row = index / 4;
-        int x = panelX + 7 + column * buttonWidth;
-        int y = panelY + 25 + row * buttonHeight;
-        if (mouseX >= x && mouseX < x + 26 &&
-            mouseY >= y && mouseY < y + 21) {
+        int column = index % 2;
+        int row = index / 2;
+        int x = panelX + 6 + column * buttonWidth;
+        int y = panelY + 42 + row * buttonHeight;
+        if (mouseX >= x && mouseX < x + buttonWidth - 5 &&
+            mouseY >= y && mouseY < y + buttonHeight - 3) {
             clickedTile = tile;
             return true;
         }
@@ -458,7 +489,7 @@ void LevelEditorUpdate()
     if (CheckHitKey(KEY_INPUT_DOWN)) cameraRow += cameraSpeed;
 
     double cellSize = 29.0 * zoom;
-    int gridX = paletteOpen ? 145 : 0;
+    int gridX = paletteOpen ? 224 : 0;
     int gridY = 34;
     int viewWidth = std::max(1, screen->w - gridX);
     int viewHeight = std::max(1, screen->h - gridY - 22);
