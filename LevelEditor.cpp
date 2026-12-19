@@ -44,6 +44,10 @@ bool gridVisible = true;
 bool linkingMode = false;
 bool inspectorOpen = false;
 bool playtesting = false;
+bool loggerOpen = false;
+int hoveredTileId = 0;
+int hoveredColumn = -1;
+int hoveredRow = -1;
 double cameraColumn = 0.0;
 double cameraRow = 0.0;
 double zoom = 0.70;
@@ -278,6 +282,41 @@ void SelectBrushFromWheel(int wheel)
     selectedTile = next;
 }
 
+const char* TileName(int tile)
+{
+    static const char* names[45] = {
+        "Empty", "Brick", "Coin block", "Used coin block", "Hard block",
+        "Ground", "Ground alt.", "Hidden block", "Cloud block", "Coin",
+        "Spike", "Invisible collision 11", "Invisible collision 12",
+        "Invisible collision 13", "Invisible collision 14",
+        "Invisible collision 15", "Spring", "Invisible collision 17",
+        "Invisible collision 18", "Invisible collision 19",
+        "Yellow platform 20", "Yellow platform 21", "Yellow platform 22",
+        "Yellow platform 23", "Yellow platform 24", "Yellow platform 25",
+        "Yellow platform 26", "Yellow platform 27", "Yellow platform 28",
+        "Yellow platform 29", "Checkpoint flag", "Invisible non-solid 31",
+        "Invisible non-solid 32", "Invisible non-solid 33",
+        "Invisible non-solid 34", "Invisible non-solid 35",
+        "Invisible non-solid 36", "Invisible non-solid 37",
+        "Invisible non-solid 38", "Invisible non-solid 39",
+        "Vertical pipe end", "Vertical pipe middle", "Invisible tile 42",
+        "Horizontal pipe end", "Horizontal pipe middle"
+    };
+    return tile >= 0 && tile <= kMaximumTileId ? names[tile] : "Unknown";
+}
+
+bool IsInvisibleTile(int tile)
+{
+    return (tile >= 11 && tile <= 15) ||
+           (tile >= 17 && tile <= 19) ||
+           (tile >= 31 && tile <= 39) || tile == 42;
+}
+
+bool IsNonSolidInvisibleTile(int tile)
+{
+    return (tile >= 31 && tile <= 39) || tile == 42;
+}
+
 void TileColor(int tile, Uint8& red, Uint8& green, Uint8& blue)
 {
     switch (tile) {
@@ -339,19 +378,22 @@ void DrawPalette(int mouseX, int mouseY)
                      "ID   GAME TILE");
 
     static const char* names[45] = {
-        "0 Empty", "1 Brick", "2 Coin", "3 Empty tile", "4 Platform base",
-        "5 Ground", "6 Ground alt.", "7 Hidden block", "8 Special 8",
-        "9 Coin pickup", "10 Spike", "11 Special 11", "12 Special 12",
-        "13 Special 13", "14 Special 14", "15 Special 15", "16 Special 16",
-        "17 Special 17", "18 Special 18", "19 Special 19",
-        "20 Moving platform", "21 Moving platform", "22 Moving platform",
-        "23 Moving platform", "24 Moving platform", "25 Moving platform",
-        "26 Moving platform", "27 Moving platform", "28 Moving platform",
-        "29 Moving platform", "30 Falling block trap", "31 Reserved",
-        "32 Reserved", "33 Reserved", "34 Reserved", "35 Reserved",
-        "36 Reserved", "37 Reserved", "38 Reserved", "39 Reserved",
-        "40 Trap type 1", "41 Trap type 2", "42 Reserved",
-        "43 Trap type 1", "44 Trap type 5"
+        "0 Empty", "1 Brick", "2 Coin block", "3 Used block", "4 Hard block",
+        "5 Ground", "6 Ground alt.", "7 Hidden block", "8 Cloud block",
+        "9 Coin", "10 Spike", "11 Invisible solid", "12 Invisible solid",
+        "13 Invisible solid", "14 Invisible solid", "15 Invisible solid",
+        "16 Spring", "17 Invisible solid", "18 Invisible solid",
+        "19 Invisible solid", "20 Yellow platform", "21 Yellow platform",
+        "22 Yellow platform", "23 Yellow platform", "24 Yellow platform",
+        "25 Yellow platform", "26 Yellow platform", "27 Yellow platform",
+        "28 Yellow platform", "29 Yellow platform", "30 Checkpoint flag",
+        "31 Invisible non-solid", "32 Invisible non-solid",
+        "33 Invisible non-solid", "34 Invisible non-solid",
+        "35 Invisible non-solid", "36 Invisible non-solid",
+        "37 Invisible non-solid", "38 Invisible non-solid",
+        "39 Invisible non-solid", "40 Vertical pipe end",
+        "41 Vertical pipe middle", "42 Invisible tile",
+        "43 Horizontal pipe end", "44 Horizontal pipe middle"
     };
 
     for (int tile = 1; tile <= kMaximumTileId; ++tile) {
@@ -422,6 +464,10 @@ void LevelEditorEnter()
     gridVisible = true;
     linkingMode = false;
     inspectorOpen = false;
+    loggerOpen = false;
+    hoveredTileId = 0;
+    hoveredColumn = -1;
+    hoveredRow = -1;
     cameraColumn = 0.0;
     cameraRow = 0.0;
     zoom = 0.70;
@@ -450,6 +496,10 @@ void LevelEditorUpdate()
 
     SelectBrushFromWheel(GetMouseWheelDelta());
 
+    if (KeyPressed(SDLK_F7)) {
+        loggerOpen = !loggerOpen;
+        SetStatus(loggerOpen ? "Tile logger enabled (F7)." : "Tile logger hidden (F7).");
+    }
     if (KeyPressed(SDLK_TAB)) {
         paletteOpen = !paletteOpen;
         SetStatus(paletteOpen ? "Tile palette opened." : "Tile palette closed.");
@@ -544,6 +594,23 @@ void LevelEditorUpdate()
     int gridY = 34;
     int viewWidth = std::max(1, screen->w - gridX);
     int viewHeight = std::max(1, screen->h - gridY - 22);
+    hoveredTileId = 0;
+    hoveredColumn = -1;
+    hoveredRow = -1;
+    if (mouseX >= gridX && mouseY >= gridY &&
+        mouseY < screen->h - 22) {
+        int column = static_cast<int>(cameraColumn +
+                       (mouseX - gridX) / cellSize);
+        int row = static_cast<int>(cameraRow +
+                       (mouseY - gridY) / cellSize);
+        if (column >= 0 && column < editorWidth &&
+            row >= 0 && row < kEditorRows) {
+            hoveredColumn = column;
+            hoveredRow = row;
+            hoveredTileId = TileAt(column, row);
+        }
+    }
+
     double visibleColumns = viewWidth / cellSize;
     double visibleRows = viewHeight / cellSize;
     cameraColumn = std::max(0.0, std::min(cameraColumn,
@@ -643,8 +710,9 @@ void LevelEditorRender()
     FillBox(0, screen->h - 22, screen->w, 22, Rgb(35, 43, 58));
 
     DrawFormatString(7, 8, Rgb(245, 245, 245),
-                     "LEVEL EDITOR   %d x 17   Brush: %d   Zoom: %d%%",
-                     editorWidth, selectedTile, static_cast<int>(zoom * 100));
+                     "LEVEL EDITOR | %d x 17 | Brush %d: %s | %d%%",
+                     editorWidth, selectedTile, TileName(selectedTile),
+                     static_cast<int>(zoom * 100));
     DrawFormatString(screen->w - 108, 8, Rgb(205, 215, 230),
                      "Tiles: %d", TileCount());
 
@@ -669,7 +737,15 @@ void LevelEditorRender()
             if (tile != 0) {
                 Uint8 red, green, blue;
                 TileColor(tile, red, green, blue);
-                if (tile == 7) {
+                if (IsInvisibleTile(tile)) {
+                    Uint32 marker = IsNonSolidInvisibleTile(tile)
+                        ? Rgb(90, 205, 145) : Rgb(225, 155, 105);
+                    rectangleColor(screen, x + 3, y + 3, x + size - 4,
+                                   y + size - 4, marker);
+                    lineColor(screen, x + 4, y + size / 2,
+                              x + size - 4, y + size / 2, marker);
+                    DrawFormatString(x + 4, y + 4, marker, "%d", tile);
+                } else if (tile == 7) {
                     rectangleColor(screen, x + 2, y + 2, x + size - 2,
                                    y + size - 2, Rgb(190, 115, 255));
                     lineColor(screen, x + 4, y + 4, x + size - 4,
@@ -700,6 +776,39 @@ void LevelEditorRender()
 
     if (paletteOpen)
         DrawPalette(-1, -1);
+
+    if (loggerOpen) {
+        const int panelX = screen->w - 238;
+        const int panelY = 42;
+        FillBox(panelX, panelY, 232, 116, Rgb(25, 31, 43));
+        rectangleColor(screen, panelX, panelY, panelX + 231, panelY + 115,
+                       Rgb(105, 155, 190));
+        DrawFormatString(panelX + 9, panelY + 7, Rgb(130, 220, 255),
+                         "TILE LOGGER  [F7]");
+        if (hoveredColumn >= 0) {
+            DrawFormatString(panelX + 9, panelY + 29, Rgb(245, 245, 245),
+                             "Cursor: (%d, %d)", hoveredColumn, hoveredRow);
+            DrawFormatString(panelX + 9, panelY + 48, Rgb(255, 225, 125),
+                             "ID %d: %s", hoveredTileId,
+                             TileName(hoveredTileId));
+            if (IsInvisibleTile(hoveredTileId)) {
+                DrawFormatString(panelX + 9, panelY + 69,
+                    IsNonSolidInvisibleTile(hoveredTileId)
+                        ? Rgb(130, 235, 160) : Rgb(255, 170, 130),
+                    IsNonSolidInvisibleTile(hoveredTileId)
+                        ? "Known: invisible, non-solid"
+                        : "Known: invisible, collision unknown");
+            } else {
+                DrawFormatString(panelX + 9, panelY + 69, Rgb(190, 205, 220),
+                                 "Tile entry under cursor");
+            }
+        } else {
+            DrawString(panelX + 9, panelY + 34,
+                       "Move cursor over a map cell.", Rgb(220, 225, 235));
+        }
+        DrawFormatString(panelX + 9, panelY + 91, Rgb(155, 175, 195),
+                         "Brush %d  |  Placed: %d", selectedTile, TileCount());
+    }
 
     if (inspectorOpen && selectedTileValid) {
         int panelX = screen->w - 224;
@@ -734,7 +843,7 @@ void LevelEditorRender()
                    Rgb(245, 220, 125));
     else
         DrawFormatString(6, screen->h - 17, Rgb(220, 225, 235),
-                         "LC paint  RC erase  Wheel tile  Shift+LC select  Enter properties  P test  Ctrl+S save");
+                         "LMB place  RMB erase  Wheel brush  Shift+LMB select  P test  Ctrl+S save  F7 logger");
 
     if (selectedTileValid) {
         DrawFormatString(6, screen->h - 38, Rgb(255, 240, 100),
