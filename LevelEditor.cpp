@@ -1,6 +1,5 @@
-#include "LevelEditor.h"
-#include "main.h"
-
+// Include the standard library before main.h: the legacy game header
+// defines macros named byte and end(), which otherwise pollute STL headers.
 #include <algorithm>
 #include <cmath>
 #include <cstdio>
@@ -13,6 +12,9 @@
 #else
 #include <sys/stat.h>
 #endif
+
+#include "main.h"
+#include "LevelEditor.h"
 
 namespace {
 const int kEditorRows = 17;
@@ -395,9 +397,9 @@ void LevelEditorUpdate()
         zoom = std::max(0.45, zoom - 0.05);
 
     if (KeyPressed(SDLK_LEFTBRACKET))
-        ResizeLevel(editorWidth - 100);
+        ResizeLevel(editorWidth - (ShiftDown() ? 500 : 100));
     if (KeyPressed(SDLK_RIGHTBRACKET))
-        ResizeLevel(editorWidth + 100);
+        ResizeLevel(editorWidth + (ShiftDown() ? 500 : 100));
     if (ControlDown() && KeyPressed(SDLK_s)) {
         SetStatus(SaveLevel() ? "Saved: custom_levels/last.syo"
                               : "Save failed. Check folder permissions.");
