@@ -52,7 +52,7 @@ static const int kSupportedTileIds[] = {
     16, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30,
     40, 41, 43, 44,
     50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60,
-    80, 81, 82, 83, 84, 85, 86
+    80, 81, 82, 83, 84, 85, 86, 98
 };
 const int kSupportedTileCount = sizeof(kSupportedTileIds) / sizeof(kSupportedTileIds[0]);
 const char* kSavePath = "custom_levels/last.syo";
@@ -560,6 +560,19 @@ bool IsPaletteClick(int mouseX, int mouseY, int& clickedTile)
     return false;
 }
 } // namespace
+
+int LevelEditorCopyTrapEntities(LevelEditorEntity* target, int maxCount)
+{
+    if (!target || maxCount <= 0)
+        return 0;
+    int copied = 0;
+    for (size_t i = 0; i < editorEntities.size() && copied < maxCount; ++i) {
+        if (editorEntities[i].kind != 0)
+            continue;
+        target[copied++] = editorEntities[i];
+    }
+    return copied;
+}
 
 void LevelEditorSetOriginalEntities(const LevelEditorEntity* entities, int count)
 {
