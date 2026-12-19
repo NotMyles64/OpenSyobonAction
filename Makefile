@@ -1,5 +1,5 @@
 CXX := g++
-CXXFLAGS := -O2 -Wall $(shell sdl-config --cflags)
+CXXFLAGS := -O2 -Wall -I. $(shell sdl-config --cflags)
 SDL_LIBS := $(shell sdl-config --libs)
 
 TARGET := SyobonAction
