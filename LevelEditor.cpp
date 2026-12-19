@@ -385,9 +385,13 @@ void LevelEditorUpdate()
         cameraRow = 0.0;
         zoom = 0.70;
     }
-    if (KeyPressed(SDLK_EQUALS) || KeyPressed(SDLK_KP_PLUS))
+    bool plusPressed = KeyPressed(SDLK_EQUALS);
+    bool keypadPlusPressed = KeyPressed(SDLK_KP_PLUS);
+    bool minusPressed = KeyPressed(SDLK_MINUS);
+    bool keypadMinusPressed = KeyPressed(SDLK_KP_MINUS);
+    if (plusPressed || keypadPlusPressed)
         zoom = std::min(1.50, zoom + 0.05);
-    if (KeyPressed(SDLK_MINUS) || KeyPressed(SDLK_KP_MINUS))
+    if (minusPressed || keypadMinusPressed)
         zoom = std::max(0.45, zoom - 0.05);
 
     if (KeyPressed(SDLK_LEFTBRACKET))
@@ -410,7 +414,7 @@ void LevelEditorUpdate()
         SetStatus("Selected tile deleted.");
     }
 
-    if (selectedTileValid) {
+    if (selectedTileValid && !ControlDown() && !ShiftDown()) {
         if (KeyPressed(SDLK_w)) MoveSelection(0, -1);
         if (KeyPressed(SDLK_a)) MoveSelection(-1, 0);
         if (KeyPressed(SDLK_s)) MoveSelection(0, 1);
