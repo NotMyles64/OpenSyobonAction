@@ -1186,6 +1186,7 @@ void rpaint()
         DrawFormatString(65, 325, GetColor(0, 0, 0), "F1: Level Select");
     DrawFormatString(45, 350, GetColor(0, 0, 0), "P1: Arrows + Z   F4: Fullscreen   F5: Aspect Ratio");
     DrawFormatString(45, 372, GetColor(0, 0, 0), "E: Level Editor");
+    DrawFormatString(45, 394, GetColor(0, 0, 0), "Hold 0 + ENTER: Random Mode");
 
     }
     ScreenFlip();
@@ -4536,6 +4537,7 @@ void Mainprogram()
                          CheckHitKey(SDLK_KP_ENTER);
         bool shiftDown = CheckHitKey(SDLK_LSHIFT) ||
                          CheckHitKey(SDLK_RSHIFT);
+        bool randomModeDown = CheckHitKey(SDLK_0) != 0;
         bool startWithEnter = enterDown || CheckHitKey(KEY_INPUT_Z);
         if (mainZ == 100 && startWithEnter) {
             hardModeActive = enterDown && shiftDown;
@@ -4545,7 +4547,7 @@ void Mainprogram()
             maintm = 0;
             nokori = 2;
             stc = 0;
-            over = 0;
+            over = (enterDown && randomModeDown) ? 1 : 0;
             fast = 0;
             trap = 0;
             tyuukan = 0;
