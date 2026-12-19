@@ -2,6 +2,7 @@
 #define SYOBON_LEVEL_EDITOR_H
 
 #include "DxLib.h"
+#include <vector>
 
 struct LevelEditorEntity {
     int kind;       // 0 = trap, 1 = enemy spawn, 2 = scenery
@@ -10,6 +11,7 @@ struct LevelEditorEntity {
     int type;
     int width;
     int height;
+    std::vector<int> linkedCells; // editor cell indices linked to this trap
 };
 
 void LevelEditorSetOriginalEntities(const LevelEditorEntity* entities, int count);
