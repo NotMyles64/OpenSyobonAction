@@ -21,6 +21,7 @@ extern int mainZ, sta, stb, stc;
 extern int zxon, maintm, nokori, over, fast, trap, tyuukan;
 extern int ma, mb, stagecolor;
 extern Mix_Music* otom[6];
+extern SDL_Surface* grap[161][8];
 void bgmchange(Mix_Music* music);
 
 namespace {
@@ -403,7 +404,11 @@ void DrawPalette(int mouseX, int mouseY)
         TileColor(tile, red, green, blue);
         FillBox(x, y, buttonWidth - 5, buttonHeight - 3,
                 Rgb(38, 43, 57));
-        FillBox(x + 3, y + 4, 14, 14, Rgb(red, green, blue));
+        if (tile == 1 && grap[1][4]) {
+            DrawExtendGraphZ(x + 3, y + 4, 14, 14, grap[1][4], 0);
+        } else {
+            FillBox(x + 3, y + 4, 14, 14, Rgb(red, green, blue));
+        }
         rectangleColor(screen, x + 3, y + 4, x + 16, y + 17,
                        tile == selectedTile ? Rgb(255, 235, 90)
                                             : Rgb(15, 15, 20));
@@ -746,6 +751,11 @@ void LevelEditorRender()
                                    y + size - 2, Rgb(190, 115, 255));
                     lineColor(screen, x + 4, y + 4, x + size - 4,
                               y + size - 4, Rgb(190, 115, 255));
+                } else if (tile == 1 && grap[1][4]) {
+                    DrawExtendGraphZ(x + 1, y + 1, size - 2, size - 2,
+                                     grap[1][4], 0);
+                    rectangleColor(screen, x, y, x + size - 1, y + size - 1,
+                                   Rgb(20, 24, 30));
                 } else {
                     FillBox(x + 1, y + 1, size - 2, size - 2,
                             Rgb(red, green, blue));
