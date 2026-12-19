@@ -27,9 +27,8 @@ extern SDL_Surface* grap[161][8];
 void bgmchange(Mix_Music* music);
 
 namespace {
-const int kEditorRows = 17;
+const int kEditorRows = 15;
 const int kMaximumWidth = 5000;
-const int kMaximumPlaytestBlocks = 600;
 const int kMaximumEditorPlayers = MULTIPLAYER_MAX_PLAYERS;
 const int kPalettePageSize = 30;
 // Raw SDL joystick indices for the Nintendo Switch Pro layout.
@@ -171,7 +170,7 @@ int TileCount()
 
 void CreateDefaultLevel()
 {
-    editorWidth = 100;
+    editorWidth = 300;
     editorTiles.assign(editorWidth * kEditorRows, 0);
     editorBlockKind.assign(editorWidth * kEditorRows, 0);
     editorBreakOnContact.assign(editorWidth * kEditorRows, 0);
@@ -179,8 +178,8 @@ void CreateDefaultLevel()
 
     // A short, safe starter floor makes the first playtest immediately usable.
     for (int column = 0; column < editorWidth; ++column) {
-        TileAt(column, 15) = 5;
-        TileAt(column, 16) = 6;
+        TileAt(column, 13) = 5;
+        TileAt(column, 14) = 6;
     }
 }
 
@@ -594,7 +593,7 @@ void LevelEditorEnter()
 {
     playtesting = false;
     MultiplayerInitialize();
-    editorWidth = 100;
+    editorWidth = 300;
     editorTiles.clear();
     CreateDefaultLevel();
     if (LoadLevel())
@@ -845,10 +844,6 @@ void LevelEditorUpdate()
     }
 
     if (KeyPressed(SDLK_p)) {
-        int blocks = TileCount();
-        if (blocks > kMaximumPlaytestBlocks) {
-            SetStatus("Playtest limit: 600 placed tiles. Save still supports the full level.");
-        } else {
             playtesting = true;
             sta = 1;
             stb = 1;
@@ -1182,7 +1177,7 @@ void LevelEditorRender()
     FillBox(0, 0, screen->w, 32, Rgb(35, 43, 58));
     FillBox(0, screen->h - 22, screen->w, 22, Rgb(35, 43, 58));
 
-    DrawFormatString(7, 8, Rgb(245,245,245), "SYOBON EDITOR 2.0 ALPHA | %d x 17 | %s | Zoom %d%%", editorWidth, EditorLayerName(), static_cast<int>(zoom*100));
+    DrawFormatString(7, 8, Rgb(245,245,245), "SYOBON EDITOR 2.0 ALPHA | %d x 15 | %s | Zoom %d%%", editorWidth, EditorLayerName(), static_cast<int>(zoom*100));
     DrawFormatString(screen->w - 200, 8, Rgb(205, 215, 230),
                      "Tiles: %d  Entities: %d", TileCount(),
                      static_cast<int>(editorEntities.size()));
