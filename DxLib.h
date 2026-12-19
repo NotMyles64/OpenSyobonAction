@@ -78,6 +78,9 @@ void DrawFormatString(int a, int b, Uint32 color, const char *str, ...);
 extern SDL_Joystick* joystick;
 
 void UpdateKeys();
+void GetMousePosition(int* x, int* y);
+Uint8 GetMouseButtons();
+int GetMouseWheelDelta();
 byte ProcessMessage();
 byte CheckHitKey(int key);
 byte WaitKey();
