@@ -3,6 +3,16 @@
 
 #include "DxLib.h"
 
+struct LevelEditorEntity {
+    int kind;       // 0 = trap, 1 = enemy spawn, 2 = scenery
+    int x;          // world position in pixels
+    int y;
+    int type;
+    int width;
+    int height;
+};
+
+void LevelEditorSetOriginalEntities(const LevelEditorEntity* entities, int count);
 void LevelEditorEnter();
 void LevelEditorUpdate();
 void LevelEditorRender();
