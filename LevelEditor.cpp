@@ -226,7 +226,7 @@ bool LoadLevel()
         magic != "SYOBON_CUSTOM_LEVEL" || (version != 1 && version != 2) ||
         !(file >> width >> height) ||
         width < 20 || width > kMaximumWidth ||
-        height != kEditorRows) {
+        (height != kEditorRows && height != 17)) {
         return false;
     }
 
@@ -234,7 +234,7 @@ bool LoadLevel()
     std::vector<unsigned char> loadedKind(width * kEditorRows, 0);
     std::vector<unsigned char> loadedBreak(width * kEditorRows, 0);
     std::vector<unsigned char> loadedReward(width * kEditorRows, 0);
-    for (int row = 0; row < kEditorRows; ++row) {
+    for (int row = 0; row < height; ++row) {
         for (int column = 0; column < width; ++column) {
             int value = 0;
             int kind = 0, breaks = 0, reward = 0;
@@ -244,6 +244,8 @@ bool LoadLevel()
                 kind < 0 || kind > 1 || breaks < 0 || breaks > 1 ||
                 reward < 0 || reward > 4))
                 return false;
+            if (row >= kEditorRows)
+                continue;
             int index = row * width + column;
             loaded[index] = static_cast<unsigned char>(value);
             loadedKind[index] = static_cast<unsigned char>(kind);
@@ -844,20 +846,19 @@ void LevelEditorUpdate()
     }
 
     if (KeyPressed(SDLK_p)) {
-            playtesting = true;
-            sta = 1;
-            stb = 1;
-            stc = 0;
-            mainZ = 10;
-            zxon = 0;
-            maintm = 0;
-            nokori = 2;
-            over = 0;
-            fast = 0;
-            trap = 0;
-            tyuukan = 0;
-            SetStatus("Starting custom level test...");
-        }
+        playtesting = true;
+        sta = 1;
+        stb = 1;
+        stc = 0;
+        mainZ = 10;
+        zxon = 0;
+        maintm = 0;
+        nokori = 2;
+        over = 0;
+        fast = 0;
+        trap = 0;
+        tyuukan = 0;
+        SetStatus("Starting custom level test...");
     }
 
     const double cameraSpeed = 0.35;
@@ -1183,7 +1184,7 @@ void LevelEditorRender()
                      static_cast<int>(editorEntities.size()));
 
     double cellSize = 29.0 * zoom;
-    int gridX = paletteOpen ? 330 : 0;
+    int gridX = (paletteOpen && editorLayer == 0) ? 330 : 0;
     int gridY = 34;
     int viewHeight = screen->h - gridY - 22;
     int viewWidth = screen->w - gridX;
