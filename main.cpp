@@ -2493,11 +2493,13 @@ if (mtm==250)end();
 			}
 
 			if (sgtype[t] == 1 && sb[t] <= fymax + 18000) {
-			    sr[t] += 120;
-			    if (sr[t] >= 1600) {
-				sr[t] = 1600;
+			    if (MultiplayerShouldUpdateWorld()) {
+				sr[t] += 120;
+				if (sr[t] >= 1600) {
+				    sr[t] = 1600;
+				}
+				sb[t] += sr[t];
 			    }
-			    sb[t] += sr[t];
 			    if (ma + mnobia > xx[8] + xx[0]
 				&& ma < xx[8] + sc[t] - xx[0]
 				&& mb + mnobib > xx[9]
@@ -2517,7 +2519,7 @@ if (mtm==250)end();
 			    sgtype[t] = 1;
 			    sr[t] = 0;
 			}
-			if (sgtype[t] == 1) {
+			if (sgtype[t] == 1 && MultiplayerShouldUpdateWorld()) {
 			    sr[t] += 120;
 			    if (sr[t] >= 1600) {
 				sr[t] = 1600;
@@ -2807,7 +2809,7 @@ if (mtm==250)end();
 
 		    }
 
-		    if (stype[t] == 180) {
+		    if (stype[t] == 180 && MultiplayerShouldUpdateWorld()) {
 			sr[t]++;
 			if (sr[t] >= sgtype[t]) {
 			    sr[t] = 0;
