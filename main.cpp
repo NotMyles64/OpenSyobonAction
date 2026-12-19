@@ -5110,11 +5110,19 @@ void stage()
 
 //1-レンガ,2-コイン,3-空,4-土台//5-6地面//7-隠し//
 
-    stagep();
-
     int stageColumnCount = 1001;
     int customLevelWidth = 0;
-    if (LevelEditorCopyStageData(stagedate, &customLevelWidth)) {
+    bool loadingCustomLevel =
+        LevelEditorCopyStageData(stagedate, &customLevelWidth);
+
+    if (loadingCustomLevel) {
+        // Do not load stagep(): it creates the original 1-1 map, traps,
+        // enemies and scenery before the custom map is copied.
+        // stagecls() has already cleared all gameplay object arrays.
+        for (int row = 0; row < 17; ++row) {
+            for (int column = 0; column <= 5000; ++column)
+                stagedate[row][column] = 0;
+        }
         stageColumnCount = customLevelWidth;
         scrollx = (customLevelWidth > 19)
             ? (customLevelWidth - 19) * 2900 : 0;
@@ -5122,6 +5130,8 @@ void stage()
         mb = 32000;
         stagecolor = 1;
         bgmchange(otom[1]);
+    } else {
+        stagep();
     }
 
     for (tt = 0; tt < stageColumnCount; tt++) {
