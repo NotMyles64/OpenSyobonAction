@@ -500,38 +500,49 @@ void LevelEditorUpdate()
     cameraRow = std::max(0.0, std::min(cameraRow,
                        std::max(0.0, kEditorRows - visibleRows)));
 
+    // Palette selection and tile selection happen on the initial click.
     if (leftPressed && mouseX >= 0 && mouseY >= 0) {
         int paletteTile = 0;
         if (paletteOpen && IsPaletteClick(mouseX, mouseY, paletteTile)) {
             selectedTile = paletteTile;
             selectedTileValid = false;
         } else if (mouseX >= gridX && mouseY >= gridY &&
-                   mouseY < screen->h - 22) {
+                   mouseY < screen->h - 22 && ShiftDown()) {
             int column = static_cast<int>(cameraColumn +
                            (mouseX - gridX) / cellSize);
             int row = static_cast<int>(cameraRow +
                            (mouseY - gridY) / cellSize);
             if (column >= 0 && column < editorWidth &&
-                row >= 0 && row < kEditorRows) {
-                if (ShiftDown()) {
-                    if (TileAt(column, row) != 0) {
-                        selectedColumn = column;
-                        selectedRow = row;
-                        selectedTile = TileAt(column, row);
-                        selectedTileValid = true;
-                        SetStatus("Tile selected. Move it with WASD; Backspace deletes it.");
-                    } else {
-                        selectedTileValid = false;
-                    }
-                } else {
-                    TileAt(column, row) = static_cast<unsigned char>(selectedTile);
-                    selectedTileValid = false;
-                }
+                row >= 0 && row < kEditorRows &&
+                TileAt(column, row) != 0) {
+                selectedColumn = column;
+                selectedRow = row;
+                selectedTile = TileAt(column, row);
+                selectedTileValid = true;
+                SetStatus("Tile selected. Move it with WASD; Backspace deletes it.");
+            } else {
+                selectedTileValid = false;
             }
         }
     }
 
-    if (rightPressed && mouseX >= gridX && mouseY >= gridY &&
+    // Hold left mouse and move to paint continuously across the level.
+    // Shift+left remains reserved for selecting a tile.
+    if (leftNow && !ShiftDown() && mouseX >= gridX &&
+        mouseY >= gridY && mouseY < screen->h - 22) {
+        int column = static_cast<int>(cameraColumn +
+                       (mouseX - gridX) / cellSize);
+        int row = static_cast<int>(cameraRow +
+                       (mouseY - gridY) / cellSize);
+        if (column >= 0 && column < editorWidth &&
+            row >= 0 && row < kEditorRows) {
+            TileAt(column, row) = static_cast<unsigned char>(selectedTile);
+            selectedTileValid = false;
+        }
+    }
+
+    // Right mouse can also be held and dragged to erase continuously.
+    if (rightNow && mouseX >= gridX && mouseY >= gridY &&
         mouseY < screen->h - 22) {
         int column = static_cast<int>(cameraColumn +
                        (mouseX - gridX) / cellSize);
