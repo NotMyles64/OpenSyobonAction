@@ -110,6 +110,16 @@ int MultiplayerGetPlayerCount()
     return multiplayerPlayerCount;
 }
 
+SDL_Joystick* MultiplayerGetController(int player)
+{
+    MultiplayerInitialize();
+    SDL_JoystickUpdate();
+    if (player <= 0 || player >= MULTIPLAYER_MAX_PLAYERS)
+        return 0;
+    int controllerIndex = player - 1;
+    return multiplayerControllers[controllerIndex];
+}
+
 void MultiplayerSetPlayerCount(int count)
 {
     if (count < 1) count = 1;
