@@ -314,7 +314,7 @@ bool IsInvisibleTile(int tile)
 
 bool IsNonSolidInvisibleTile(int tile)
 {
-    return (tile >= 31 && tile <= 39) || tile == 42;
+    return tile >= 31 && tile <= 39;
 }
 
 void TileColor(int tile, Uint8& red, Uint8& green, Uint8& blue)
