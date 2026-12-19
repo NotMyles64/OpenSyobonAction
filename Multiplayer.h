@@ -1,5 +1,7 @@
 #pragma once
 
+#include <SDL/SDL.h>
+
 #define MULTIPLAYER_MAX_PLAYERS 8
 
 struct MultiplayerPlayerState {
@@ -26,6 +28,7 @@ void MultiplayerLoadPlayer(int player);
 void MultiplayerSavePlayer(int player);
 bool MultiplayerShouldUpdateWorld();
 int MultiplayerGetPlayerCount();
+SDL_Joystick* MultiplayerGetController(int player);
 void MultiplayerSetPlayerCount(int count);
 void MultiplayerHandleTitleInput();
 bool MultiplayerAllPlayersDead();
