@@ -952,14 +952,20 @@ void LevelEditorUpdate()
         selectedTileValid = false;
     }
 
-    if (!linkingMode && !trapPlacementMode && !inspectorOpen &&
-        rightNow && mouseColumn >= 0 && mouseRow >= 0 &&
+    if (linkingMode && rightNow && mouseColumn >= 0 && mouseRow >= 0 &&
         mouseX >= gridX && mouseY >= gridY && mouseY < screen->h - 22) {
-        if (linkingEntityIndex >= 0 && linkingEntityIndex < static_cast<int>(editorEntities.size())) {
+        if (linkingEntityIndex >= 0 &&
+            linkingEntityIndex < static_cast<int>(editorEntities.size())) {
             std::vector<int>& links = editorEntities[linkingEntityIndex].linkedCells;
             int cellIndex = IndexFor(mouseColumn, mouseRow);
             links.erase(std::remove(links.begin(), links.end(), cellIndex), links.end());
+            SetStatus("Block unlinked from selected T marker.");
         }
+    }
+
+    if (!linkingMode && !trapPlacementMode && !inspectorOpen &&
+        rightNow && mouseColumn >= 0 && mouseRow >= 0 &&
+        mouseX >= gridX && mouseY >= gridY && mouseY < screen->h - 22) {
         TileAt(mouseColumn, mouseRow) = 0;
         int index = IndexFor(mouseColumn, mouseRow);
         editorBlockKind[index] = 0;
@@ -1172,6 +1178,23 @@ void LevelEditorRender()
                 lineColor(screen, x, y, x + size, y, gridColor);
                 lineColor(screen, x, y, x, y + size, gridColor);
             }
+        }
+    }
+
+    if (linkingMode && linkingEntityIndex >= 0 &&
+        linkingEntityIndex < static_cast<int>(editorEntities.size())) {
+        const LevelEditorEntity& selectedTrap = editorEntities[linkingEntityIndex];
+        for (size_t link = 0; link < selectedTrap.linkedCells.size(); ++link) {
+            int cellIndex = selectedTrap.linkedCells[link];
+            if (cellIndex < 0 || cellIndex >= static_cast<int>(editorTiles.size()))
+                continue;
+            int row = cellIndex / editorWidth;
+            int column = cellIndex % editorWidth;
+            int x = gridX + static_cast<int>((column - cameraColumn) * cellSize);
+            int y = gridY + static_cast<int>((row - cameraRow) * cellSize);
+            int size = static_cast<int>(std::ceil(cellSize));
+            rectangleColor(screen, x + 2, y + 2, x + size - 3, y + size - 3,
+                           Rgb(255, 90, 235));
         }
     }
 
