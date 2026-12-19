@@ -32,12 +32,21 @@ const int kMaximumWidth = 5000;
 const int kMaximumPlaytestBlocks = 600;
 const int kMaximumEditorPlayers = MULTIPLAYER_MAX_PLAYERS;
 const int kPalettePageSize = 30;
-// SDL 1.2's standard XInput-style button order for the Switch Pro layout:
-// A=0, B=1, L1=4, R1=5. Keep these centralized for the editor.
-const int kEditorButtonA = 0;
-const int kEditorButtonB = 1;
-const int kEditorButtonL1 = 4;
-const int kEditorButtonR1 = 5;
+// Raw SDL joystick indices for the Nintendo Switch Pro layout.
+// Face buttons: B=0, A=1, Y=2, X=3, Minus=4, Plus=6.
+// Shoulder buttons: L=9, R=10. ZL is read from its raw button/trigger axis.
+const int kEditorButtonCount = 16;
+const int kEditorSwitchA = 1;
+const int kEditorSwitchB = 0;
+const int kEditorSwitchX = 3;
+const int kEditorSwitchL = 9;
+const int kEditorSwitchZL = 11;
+const int kEditorSwitchZLAxis = 4;
+const int kEditorGenericA = 0;
+const int kEditorGenericB = 1;
+const int kEditorGenericX = 2;
+const int kEditorGenericL1 = 4;
+const int kEditorGenericR1 = 5;
 static const int kSupportedTileIds[] = {
     1, 2, 3, 4, 5, 6, 7, 8, 9, 10,
     16, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30,
@@ -57,7 +66,7 @@ int selectedTiles[kMaximumEditorPlayers] = {1, 1, 1, 1, 1, 1, 1, 1};
 double editorCursorColumn[kMaximumEditorPlayers] = {0};
 double editorCursorRow[kMaximumEditorPlayers] = {0};
 bool editorCursorInitialized[kMaximumEditorPlayers] = {false};
-bool gamepadButtonWasDown[kMaximumEditorPlayers][8] = {{false}};
+bool gamepadButtonWasDown[kMaximumEditorPlayers][16] = {{false}};
 int brushToastFrames[kMaximumEditorPlayers] = {0};
 int palettePage = 0;
 bool controlsOpen = false;
@@ -547,7 +556,7 @@ void LevelEditorEnter()
         editorCursorRow[player] = 12.0;
         editorCursorInitialized[player] = player == 0;
         brushToastFrames[player] = 0;
-        for (int button = 0; button < 8; ++button)
+        for (int button = 0; button < kEditorButtonCount; ++button)
             gamepadButtonWasDown[player][button] = false;
     }
     palettePage = 0;
@@ -785,7 +794,7 @@ void LevelEditorUpdate()
     for (int player = 1; player < playerCount; ++player) {
         SDL_Joystick* pad = MultiplayerGetController(player);
         if (!pad) {
-            for (int button = 0; button < 8; ++button)
+            for (int button = 0; button < kEditorButtonCount; ++button)
                 gamepadButtonWasDown[player][button] = false;
             continue;
         }
@@ -814,29 +823,42 @@ void LevelEditorUpdate()
         editorCursorRow[player] = std::max(0.0, std::min(
             editorCursorRow[player] + moveY, kEditorRows - 0.001));
 
-        bool buttons[8] = {false, false, false, false, false, false, false, false};
-        bool pressed[8] = {false, false, false, false, false, false, false, false};
-        for (int button = 0; button < 8; ++button) {
+        bool buttons[kEditorButtonCount] = {false};
+        bool pressed[kEditorButtonCount] = {false};
+        for (int button = 0; button < kEditorButtonCount; ++button) {
             buttons[button] = SDL_JoystickNumButtons(pad) > button &&
                               SDL_JoystickGetButton(pad, button) != 0;
             pressed[button] = buttons[button] && !gamepadButtonWasDown[player][button];
             gamepadButtonWasDown[player][button] = buttons[button];
         }
 
-        // Nintendo Switch Pro Controller layout:
-        // A places, B erases, L1/R1 change this player's brush.
-        if (pressed[kEditorButtonL1]) CycleBrush(player, -1);
-        if (pressed[kEditorButtonR1]) CycleBrush(player, 1);
+        // P2 uses Nintendo Switch Pro raw SDL layout. Minus (button 4) is
+        // deliberately ignored. L moves backward; ZL moves forward.
+        // Other gamepads retain the previous generic mapping.
+        bool switchPro = (player == 1);
+        int placeButton = switchPro ? kEditorSwitchA : kEditorGenericA;
+        int eraseButton = switchPro ? kEditorSwitchB : kEditorGenericB;
+        int sampleButton = switchPro ? kEditorSwitchX : kEditorGenericX;
+        bool brushBack = switchPro ? pressed[kEditorSwitchL]
+                                   : pressed[kEditorGenericL1];
+        bool brushForward = switchPro ? pressed[kEditorSwitchZL]
+                                      : pressed[kEditorGenericR1];
+        if (switchPro && SDL_JoystickNumAxes(pad) > kEditorSwitchZLAxis) {
+            Sint16 zlAxis = SDL_JoystickGetAxis(pad, kEditorSwitchZLAxis);
+            brushForward = brushForward || zlAxis < -10000 || zlAxis > 10000;
+        }
+        if (brushBack) CycleBrush(player, -1);
+        if (brushForward) CycleBrush(player, 1);
 
         int column = static_cast<int>(editorCursorColumn[player]);
         int row = static_cast<int>(editorCursorRow[player]);
         if (column < 0 || column >= editorWidth || row < 0 || row >= kEditorRows)
             continue;
 
-        if (pressed[2] && TileAt(column, row) != 0)
+        if (pressed[sampleButton] && TileAt(column, row) != 0)
             SetBrush(player, TileAt(column, row));
 
-        if (!inspectorOpen && buttons[kEditorButtonA]) {
+        if (!inspectorOpen && buttons[placeButton]) {
             TileAt(column, row) = static_cast<unsigned char>(selectedTiles[player]);
             int index = IndexFor(column, row);
             editorBlockKind[index] = 0;
@@ -844,7 +866,7 @@ void LevelEditorUpdate()
             editorReward[index] = 0;
             selectedTileValid = false;
         }
-        if (!inspectorOpen && buttons[kEditorButtonB]) {
+        if (!inspectorOpen && buttons[eraseButton]) {
             TileAt(column, row) = 0;
             int index = IndexFor(column, row);
             editorBlockKind[index] = 0;
@@ -1136,7 +1158,7 @@ void LevelEditorRender()
                    Rgb(205, 215, 230));
         DrawString(48, 179, "B: erase   X: sample tile under cursor",
                    Rgb(205, 215, 230));
-        DrawString(48, 197, "L1: previous brush   R1: next brush",
+        DrawString(48, 197, "L: previous brush   ZL: next brush",
                    Rgb(205, 215, 230));
         DrawString(32, 227, "P1 IS THE EDITOR ADMIN", Rgb(145, 205, 255));
         DrawString(48, 246, "Only P1 can select tiles for properties and edit block settings.",
