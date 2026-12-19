@@ -5200,27 +5200,151 @@ void stage()
 	}
 	tyuukan += xx[17];
     }
-    // Hard Mode remix: add eight extra falling hazards to every original
-    // level. Four drop from above and four fall from ground-level ledges.
-    // The original tile map and existing traps remain untouched.
+    // Hard Mode remix: use the game's real block and trap systems.
+    // Some original traps are deliberately disabled, while others stay intact.
     if (hardModeActive) {
-        static const int hardTrapColumns[8] = { 18, 33, 48, 63, 78, 93, 108, 123 };
-        for (int i = 0; i < 8 && sco < smax; ++i) {
-            int trapIndex = sco++;
-            int column = hardTrapColumns[i] + ((sta * 3 + stb * 5) % 4);
-            sa[trapIndex] = column * 29 * 100;
-            sc[trapIndex] = (i < 4) ? 9000 : 6000;
-            sd[trapIndex] = 3000;
-            sgtype[trapIndex] = 0;
-            sr[trapIndex] = 0;
-            sxtype[trapIndex] = 0;
-            if (i < 4) {
-                sb[trapIndex] = (4 * 29 - 12) * 100;
-                stype[trapIndex] = 51;
-            } else {
-                sb[trapIndex] = (13 * 29 - 12) * 100;
-                stype[trapIndex] = 52;
+        int originalTrapCount = sco;
+        bool hasEnemySpawner = false;
+
+        // Chaos: occasionally remove an existing trap, leaving an empty space.
+        // Never touch goal posts, exits, or checkpoints.
+        for (int i = 0; i < originalTrapCount; ++i) {
+            int roll = (sta * 19 + stb * 23 + i * 7) % 9;
+
+            if ((stype[i] == 100 || stype[i] == 101 ||
+                 stype[i] == 103 || stype[i] == 104 ||
+                 stype[i] == 105) && roll == 0) {
+                sa[i] = -800000000;
+                sc[i] = 0;
+            } else if ((stype[i] == 51 || stype[i] == 52) && roll == 1) {
+                // A few original falling traps simply... don't show up.
+                sa[i] = -800000000;
+                sc[i] = 0;
             }
+
+            if (stype[i] == 180 && sa[i] > -100000000) {
+                hasEnemySpawner = true;
+                if (sgtype[i] > 36)
+                    sgtype[i] = 36;
+            }
+        }
+
+        // Find the actual end of this level's tile map.
+        int hardLastColumn = 0;
+        for (int column = 0; column < 1000; ++column) {
+            for (int row = 0; row < 17; ++row) {
+                int tile = (int)stagedate[row][column];
+                if ((tile >= 1 && tile <= 79) || tile == 99)
+                    hardLastColumn = column;
+            }
+        }
+        if (hardLastColumn < 40)
+            hardLastColumn = 80;
+
+        // These are existing Syobon block behaviors:
+        // 7 = invisible hidden block, 103 = poison mushroom,
+        // 101 = enemy spawn, 104 = bad star, 110 = invisible poison factory,
+        // 116 = P-switch surprise.
+        static const int hardBlockTypes[8] = {
+            7, 103, 101, 104, 110, 7, 116, 103
+        };
+        int hardUsedColumns[8];
+        int hardSupportRows[8];
+        int hardPlaced = 0;
+
+        for (int slot = 0; slot < 8 && tco < tmax; ++slot) {
+            int baseColumn = 12 +
+                ((hardLastColumn - 26) * (slot + 1)) / 9;
+            int jitter = ((sta * 7 + stb * 11 + slot * 5) % 5) - 2;
+            bool placed = false;
+
+            // Search nearby columns so every trap is anchored above a real
+            // platform instead of being dropped at an arbitrary world point.
+            for (int attempt = 0; attempt < 13 && !placed; ++attempt) {
+                int offset = 0;
+                if (attempt > 0) {
+                    offset = (attempt % 2 == 1)
+                        ? (attempt + 1) / 2
+                        : -(attempt / 2);
+                }
+                int column = baseColumn + jitter + offset;
+                if (column < 6 || column >= hardLastColumn - 3)
+                    continue;
+
+                bool alreadyUsed = false;
+                for (int used = 0; used < hardPlaced; ++used) {
+                    if (hardUsedColumns[used] == column)
+                        alreadyUsed = true;
+                }
+                if (alreadyUsed)
+                    continue;
+
+                int supportRow = -1;
+                for (int row = 16; row >= 5; --row) {
+                    int tile = (int)stagedate[row][column];
+                    if (tile == 1 || tile == 4 || tile == 5 ||
+                        tile == 6 || tile == 8 ||
+                        (tile >= 10 && tile <= 19)) {
+                        supportRow = row;
+                        break;
+                    }
+                }
+                if (supportRow < 4)
+                    continue;
+
+                int targetRow = supportRow - 3;
+                int targetTile = (int)stagedate[targetRow][column];
+                int belowTile = (int)stagedate[targetRow + 1][column];
+                bool targetIsOpen = targetTile == 0 ||
+                    (targetTile >= 80 && targetTile <= 89) ||
+                    targetTile == 98;
+                bool belowIsOpen = belowTile == 0 ||
+                    (belowTile >= 80 && belowTile <= 89) ||
+                    belowTile == 98;
+                if (!targetIsOpen || !belowIsOpen)
+                    continue;
+
+                int blockIndex = tco;
+                tyobi(column * 29, targetRow * 29 - 12,
+                      hardBlockTypes[slot]);
+                txtype[blockIndex] = 0;
+                titem[blockIndex] = 0;
+                thp[blockIndex] = 0;
+
+                hardUsedColumns[hardPlaced] = column;
+                hardSupportRows[hardPlaced] = supportRow;
+                hardPlaced++;
+                placed = true;
+            }
+        }
+
+        // Add one invisible trigger zone that releases four enemies when
+        // a player walks through it. It uses the original stype 102 logic.
+        if (hardPlaced >= 3 && sco < smax) {
+            int middle = hardPlaced / 2;
+            int trapIndex = sco++;
+            sa[trapIndex] = hardUsedColumns[middle] * 29 * 100;
+            sb[trapIndex] = (hardSupportRows[middle] - 2) * 29 * 100;
+            sc[trapIndex] = 6000;
+            sd[trapIndex] = 6000;
+            stype[trapIndex] = 102;
+            sxtype[trapIndex] = 0;
+            sr[trapIndex] = 0;
+            sgtype[trapIndex] = 0;
+        }
+
+        // If this level had no enemy pipe-spawner, add one using the game's
+        // existing stype 180 behavior. Existing spawners are made quicker.
+        if (!hasEnemySpawner && sco < smax) {
+            int trapIndex = sco++;
+            sa[trapIndex] = (hardLastColumn / 2) * 29 * 100;
+            sb[trapIndex] = 30000;
+            sc[trapIndex] = 3000;
+            sd[trapIndex] = 3000;
+            stype[trapIndex] = 180;
+            sxtype[trapIndex] = 0;
+            sr[trapIndex] = 0;
+            sgtype[trapIndex] = 90;
         }
     }
 //tyobi(1,2,3);
