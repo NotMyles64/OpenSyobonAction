@@ -2199,19 +2199,18 @@ if (mtm==250)end();
 			    ot(oto[8]);
 			    ttype[t] = 3;
 			    abrocktm[aco] = 16;
-			    if (redMushroomChaos) {
-				ayobi(ta[t], tb[t], 0, 0, 0, 100, 0);
-			    } else {
-				if (txtype[t] == 0)
-				    ayobi(ta[t], tb[t], 0, 0, 0, 100, 0);
-				if (txtype[t] == 2)
-				    ayobi(ta[t], tb[t], 0, 0, 0, 100, 2);
-				if (txtype[t] == 3)
-				    ayobi(ta[t], tb[t], 0, 0, 0, redMushroomChaos ? 100 : 102,
-				  redMushroomChaos ? 0 : 1);
-                                if (txtype[t] == 4)
-                                    ayobi(ta[t], tb[t], 0, 0, 0, 100, 3);
-			    }
+			    if (txtype[t] == 4) {
+                                ayobi(ta[t], tb[t], 0, 0, 0, 100, 3);
+                            } else if (txtype[t] == 3) {
+                                ayobi(ta[t], tb[t], 0, 0, 0, 102, 1);
+                            } else if (redMushroomChaos) {
+                                ayobi(ta[t], tb[t], 0, 0, 0, 100, 0);
+                            } else {
+                                if (txtype[t] == 0)
+                                    ayobi(ta[t], tb[t], 0, 0, 0, 100, 0);
+                                if (txtype[t] == 2)
+                                    ayobi(ta[t], tb[t], 0, 0, 0, 100, 2);
+                            }
 			}
 		    }		//102
 
@@ -2221,7 +2220,8 @@ if (mtm==250)end();
 			    ot(oto[8]);
 			    ttype[t] = 3;
 			    abrocktm[aco] = 16;
-			    ayobi(ta[t], tb[t], 0, 0, 0, 100, redMushroomChaos ? 0 : 1);
+			    ayobi(ta[t], tb[t], 0, 0, 0, 100,
+                                  txtype[t] == 5 ? 1 : (redMushroomChaos ? 0 : 1));
 			}
 		    }		//103
 
@@ -5164,7 +5164,7 @@ void stage()
                         editorBreakOnContact[blockIndex] = breakOnContact != 0;
                         if (blockKind) {
                             if (reward == 1) { ttype[blockIndex] = 102; txtype[blockIndex] = 4; }
-                            else if (reward == 2) { ttype[blockIndex] = 103; txtype[blockIndex] = 0; }
+                            else if (reward == 2) { ttype[blockIndex] = 103; txtype[blockIndex] = 5; }
                             else if (reward == 3) { ttype[blockIndex] = 102; txtype[blockIndex] = 3; }
                             else if (reward == 4) { ttype[blockIndex] = 110; txtype[blockIndex] = 0; }
                             else { ttype[blockIndex] = 100; txtype[blockIndex] = 0; }
