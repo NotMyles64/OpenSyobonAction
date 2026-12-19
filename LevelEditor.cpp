@@ -596,7 +596,6 @@ void LevelEditorUpdate()
     previousLeftMouse = leftNow;
     previousRightMouse = rightNow;
 
-    bool eraseButtonInteraction = false;
 
     if (originalStagePickerOpen) {
         if (KeyPressed(SDLK_ESCAPE) || KeyPressed(SDLK_F9)) {
@@ -824,7 +823,7 @@ void LevelEditorUpdate()
     }
 
     bool consumedMapClick = false;
-    if (leftPressed && !eraseButtonInteraction && mouseX >= gridX && mouseY >= gridY &&
+    if (leftPressed && mouseX >= gridX && mouseY >= gridY &&
         mouseY < screen->h - 22 && mouseColumn >= 0 && mouseRow >= 0) {
         if (linkingMode) {
             if (clickedEntity >= 0) {
