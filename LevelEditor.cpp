@@ -79,10 +79,6 @@ bool gridVisible = true;
 bool linkingMode = false;
 bool trapPlacementMode = false;
 int editorLayer = 0;
-bool eraseMode = false;
-int eraseButtonX = 0, eraseButtonY = 40;
-bool eraseButtonDragging = false, eraseButtonMoved = false;
-int eraseDragOffsetX = 0, eraseDragOffsetY = 0;
 int selectedTrapType = 51;
 int selectedEnemyType = 0;
 int selectedSceneryType = 0;
@@ -558,7 +554,7 @@ void LevelEditorEnter()
     gridVisible = true;
     linkingMode = false;
     trapPlacementMode = false;
-    editorLayer = 0; eraseMode = false;
+    editorLayer = 0;
     selectedTrapType = 51;
     linkingEntityIndex = -1;
     inspectorOpen = false;
@@ -687,7 +683,7 @@ void LevelEditorUpdate()
     if (KeyPressed(SDLK_F6)) {
         editorLayer = (editorLayer + 1) % 4;
         trapPlacementMode = editorLayer == 1;
-        linkingMode = false; linkingEntityIndex = -1; eraseMode = false;
+        linkingMode = false; linkingEntityIndex = -1;
         SetStatus(std::string("Editor layer: ") + EditorLayerName());
     }
     if (KeyPressed(SDLK_COMMA) || KeyPressed(SDLK_PERIOD)) {
