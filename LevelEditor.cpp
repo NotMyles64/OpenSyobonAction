@@ -825,9 +825,15 @@ void LevelEditorUpdate()
 
         bool buttons[kEditorButtonCount] = {false};
         bool pressed[kEditorButtonCount] = {false};
+        Sint16 switchZLAxis = 0;
+        if (player == 1 && SDL_JoystickNumAxes(pad) > kEditorSwitchZLAxis)
+            switchZLAxis = SDL_JoystickGetAxis(pad, kEditorSwitchZLAxis);
+        bool switchZLDown = switchZLAxis < -10000 || switchZLAxis > 10000;
         for (int button = 0; button < kEditorButtonCount; ++button) {
-            buttons[button] = SDL_JoystickNumButtons(pad) > button &&
-                              SDL_JoystickGetButton(pad, button) != 0;
+            buttons[button] = (SDL_JoystickNumButtons(pad) > button &&
+                               SDL_JoystickGetButton(pad, button) != 0) ||
+                              (player == 1 && button == kEditorSwitchZL &&
+                               switchZLDown);
             pressed[button] = buttons[button] && !gamepadButtonWasDown[player][button];
             gamepadButtonWasDown[player][button] = buttons[button];
         }
@@ -843,10 +849,6 @@ void LevelEditorUpdate()
                                    : pressed[kEditorGenericL1];
         bool brushForward = switchPro ? pressed[kEditorSwitchZL]
                                       : pressed[kEditorGenericR1];
-        if (switchPro && SDL_JoystickNumAxes(pad) > kEditorSwitchZLAxis) {
-            Sint16 zlAxis = SDL_JoystickGetAxis(pad, kEditorSwitchZLAxis);
-            brushForward = brushForward || zlAxis < -10000 || zlAxis > 10000;
-        }
         if (brushBack) CycleBrush(player, -1);
         if (brushForward) CycleBrush(player, 1);
 
