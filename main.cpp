@@ -1,6 +1,9 @@
 #include "main.h"
 #include "LevelEditor.h"
 
+// Per-block editor property, reset for every stage load.
+static bool editorBreakOnContact[tmax] = { false };
+
 // Title-screen level selection state (F1 opens/closes the selector).
 static bool levelSelectActive = false;
 static bool levelSelectF1WasDown = false;
@@ -2088,6 +2091,8 @@ if (mtm==250)end();
 				}
 
 			    }	//t3
+                    if (editorBreakOnContact[t] && xx[16] == 1 && ta[t] >= -20000)
+                        brockbreak(t);
 			}	//!
 
 		    }		// && ttype[t]<50
@@ -2204,6 +2209,8 @@ if (mtm==250)end();
 				if (txtype[t] == 3)
 				    ayobi(ta[t], tb[t], 0, 0, 0, redMushroomChaos ? 100 : 102,
 				  redMushroomChaos ? 0 : 1);
+                                if (txtype[t] == 4)
+                                    ayobi(ta[t], tb[t], 0, 0, 0, 100, 3);
 			    }
 			}
 		    }		//102
@@ -4241,11 +4248,11 @@ break;
 //アイテム
 		    if (atype[t] >= 100 && atype[t] <= 199) {
 
-			if (atype[t] == 100 && axtype[t] == 0) {
+			if (atype[t] == 100 && (axtype[t] == 0 || axtype[t] == 3)) {
 			    mmsgtm = 30;
 			    mmsgtype = 1;
 			    ot(oto[9]);
-			    if (redMushroomChaos) {
+			    if (redMushroomChaos || axtype[t] == 3) {
 				MultiplayerPlayerState& growthState =
 				    multiplayerPlayerStates[multiplayerPlayerIndex];
 				if (growthState.mushroomGrowth < 18000) {
@@ -5027,6 +5034,7 @@ void stagecls()
 	td[t] = 1;
 	titem[t] = 0;
 	txtype[t] = 0;
+        editorBreakOnContact[t] = false;
     }
     for (t = 0; t < srmax; t++) {
 	sra[t] = -9000000;
@@ -5147,7 +5155,22 @@ void stage()
 	    xx[22] = t * 29 - 12;
 	    xx[23] = xx[10];
 	    if (xx[10] >= 1 && xx[10] <= 19 && xx[10] != 9) {
+                int blockIndex = tco;
 		tyobi(tt * 29, t * 29 - 12, xx[10]);
+                if (loadingCustomLevel) {
+                    int blockKind = 0, breakOnContact = 0, reward = 0;
+                    if (LevelEditorGetCellProperties(tt, t, &blockKind,
+                                                     &breakOnContact, &reward)) {
+                        editorBreakOnContact[blockIndex] = breakOnContact != 0;
+                        if (blockKind) {
+                            if (reward == 1) { ttype[blockIndex] = 102; txtype[blockIndex] = 4; }
+                            else if (reward == 2) { ttype[blockIndex] = 103; txtype[blockIndex] = 0; }
+                            else if (reward == 3) { ttype[blockIndex] = 102; txtype[blockIndex] = 3; }
+                            else if (reward == 4) { ttype[blockIndex] = 110; txtype[blockIndex] = 0; }
+                            else { ttype[blockIndex] = 100; txtype[blockIndex] = 0; }
+                        }
+                    }
+                }
 	    }
 	    if (xx[10] >= 20 && xx[10] <= 29) {
 		sra[srco] = xx[21] * 100;
