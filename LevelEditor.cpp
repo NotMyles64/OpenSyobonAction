@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <cmath>
 #include <cstdio>
+#include <cstdlib>
 #include <fstream>
 #include <string>
 #include <vector>
@@ -29,7 +30,6 @@ namespace {
 const int kEditorRows = 17;
 const int kMaximumWidth = 5000;
 const int kMaximumPlaytestBlocks = 600;
-const int kMaximumTileId = 99;
 const int kMaximumEditorPlayers = MULTIPLAYER_MAX_PLAYERS;
 const int kPalettePageSize = 30;
 static const int kSupportedTileIds[] = {
@@ -349,16 +349,6 @@ void EditorPlayerColor(int player, Uint8& red, Uint8& green, Uint8& blue)
     blue = colors[player][2];
 }
 
-bool EditorButtonPressed(int player, SDL_Joystick* pad, int button)
-{
-    bool down = pad && button >= 0 && button < 8 &&
-                SDL_JoystickNumButtons(pad) > button &&
-                SDL_JoystickGetButton(pad, button) != 0;
-    bool pressed = down && !gamepadButtonWasDown[player][button];
-    gamepadButtonWasDown[player][button] = down;
-    return pressed;
-}
-
 const char* TileName(int tile)
 {
     static char dynamicName[48];
@@ -460,8 +450,9 @@ void DrawPalette(int mouseX, int mouseY)
 {
     const int panelX = 5;
     const int panelY = 40;
-    const int buttonWidth = 101;
-    const int buttonHeight = 29;
+    const int buttonWidth = 151;
+    const int buttonHeight = 19;
+    const int rowStep = 20;
     int pageCount = (kSupportedTileCount + kPalettePageSize - 1) / kPalettePageSize;
     FillBox(panelX, panelY, 320, 360, Rgb(28, 32, 45));
     rectangleColor(screen, panelX, panelY, panelX + 319, panelY + 359,
@@ -478,30 +469,30 @@ void DrawPalette(int mouseX, int mouseY)
         if (catalogIndex >= kSupportedTileCount)
             break;
         int tile = kSupportedTileIds[catalogIndex];
-        int column = slot % 3;
-        int row = slot / 3;
-        int x = panelX + 6 + column * 104;
-        int y = panelY + 45 + row * buttonHeight;
+        int column = slot / 15;
+        int row = slot % 15;
+        int x = panelX + 6 + column * 156;
+        int y = panelY + 45 + row * rowStep;
         Uint8 red, green, blue;
         TileColor(tile, red, green, blue);
-        FillBox(x, y, buttonWidth - 5, buttonHeight - 3, Rgb(38, 43, 57));
+        FillBox(x, y, buttonWidth - 5, buttonHeight, Rgb(38, 43, 57));
         if (tile == 1 && grap[1][4]) {
-            DrawExtendGraphZ(x + 3, y + 6, 14, 14, grap[1][4], 0);
+            DrawExtendGraphZ(x + 3, y + 3, 13, 13, grap[1][4], 0);
         } else {
-            FillBox(x + 3, y + 6, 14, 14, Rgb(red, green, blue));
+            FillBox(x + 3, y + 3, 13, 13, Rgb(red, green, blue));
         }
-        rectangleColor(screen, x + 3, y + 6, x + 16, y + 19,
+        rectangleColor(screen, x + 3, y + 3, x + 15, y + 15,
                        tile == selectedTiles[0] ? Rgb(255, 235, 90)
                                                 : Rgb(15, 15, 20));
         char label[48];
         snprintf(label, sizeof(label), "%d %s", tile, TileName(tile));
-        DrawString(x + 21, y + 7, label,
+        DrawString(x + 20, y + 3, label,
                    tile == selectedTiles[0] ? Rgb(255, 235, 90)
                                             : Rgb(230, 235, 245));
         if (mouseX >= x && mouseX < x + buttonWidth - 5 &&
-            mouseY >= y && mouseY < y + buttonHeight - 3) {
+            mouseY >= y && mouseY < y + buttonHeight) {
             rectangleColor(screen, x, y, x + buttonWidth - 6,
-                           y + buttonHeight - 4, Rgb(255, 255, 255));
+                           y + buttonHeight - 1, Rgb(255, 255, 255));
         }
     }
 }
@@ -510,18 +501,19 @@ bool IsPaletteClick(int mouseX, int mouseY, int& clickedTile)
 {
     const int panelX = 5;
     const int panelY = 40;
-    const int buttonWidth = 101;
-    const int buttonHeight = 29;
+    const int buttonWidth = 151;
+    const int buttonHeight = 19;
+    const int rowStep = 20;
     for (int slot = 0; slot < kPalettePageSize; ++slot) {
         int catalogIndex = palettePage * kPalettePageSize + slot;
         if (catalogIndex >= kSupportedTileCount)
             break;
-        int column = slot % 3;
-        int row = slot / 3;
-        int x = panelX + 6 + column * 104;
-        int y = panelY + 45 + row * buttonHeight;
+        int column = slot / 15;
+        int row = slot % 15;
+        int x = panelX + 6 + column * 156;
+        int y = panelY + 45 + row * rowStep;
         if (mouseX >= x && mouseX < x + buttonWidth - 5 &&
-            mouseY >= y && mouseY < y + buttonHeight - 3) {
+            mouseY >= y && mouseY < y + buttonHeight) {
             clickedTile = kSupportedTileIds[catalogIndex];
             return true;
         }
@@ -801,8 +793,8 @@ void LevelEditorUpdate()
             ? SDL_JoystickGetAxis(pad, 0) : 0;
         int axisY = SDL_JoystickNumAxes(pad) > 1
             ? SDL_JoystickGetAxis(pad, 1) : 0;
-        double moveX = (abs(axisX) > 7000) ? (axisX / 32768.0) * 0.20 : 0.0;
-        double moveY = (abs(axisY) > 7000) ? (axisY / 32768.0) * 0.20 : 0.0;
+        double moveX = (axisX > 7000 || axisX < -7000) ? (axisX / 32768.0) * 0.20 : 0.0;
+        double moveY = (axisY > 7000 || axisY < -7000) ? (axisY / 32768.0) * 0.20 : 0.0;
         if (SDL_JoystickNumHats(pad) > 0) {
             Uint8 hat = SDL_JoystickGetHat(pad, 0);
             if (hat & SDL_HAT_LEFT) moveX -= 0.20;
@@ -1079,22 +1071,20 @@ void LevelEditorRender()
         DrawFormatString(6, screen->h - 17, Rgb(220, 225, 235),
                          "Mouse: place/erase  |  Wheel: brush  |  P test  |  F8 controls");
 
-    if (selectedTileValid) {
-        DrawFormatString(6, screen->h - 38, Rgb(255, 240, 100),
-                         "Selected tile %d at (%d, %d)",
-                         selectedTiles[0], selectedColumn, selectedRow);
-    } else {
-        int count = MultiplayerGetPlayerCount();
-        if (count > kMaximumEditorPlayers) count = kMaximumEditorPlayers;
-        int x = 6;
-        for (int player = 0; player < count; ++player) {
-            Uint8 red, green, blue;
-            EditorPlayerColor(player, red, green, blue);
-            DrawFormatString(x, screen->h - 38, Rgb(red, green, blue),
-                             "P%d:%d", player + 1, selectedTiles[player]);
-            x += 54;
-        }
+    int brushPlayerCount = MultiplayerGetPlayerCount();
+    if (brushPlayerCount > kMaximumEditorPlayers)
+        brushPlayerCount = kMaximumEditorPlayers;
+    int brushX = 6;
+    for (int player = 0; player < brushPlayerCount; ++player) {
+        Uint8 red, green, blue;
+        EditorPlayerColor(player, red, green, blue);
+        DrawFormatString(brushX, screen->h - 38, Rgb(red, green, blue),
+                         "P%d:%d", player + 1, selectedTiles[player]);
+        brushX += 54;
     }
+    if (selectedTileValid)
+        DrawFormatString(screen->w - 205, screen->h - 38, Rgb(255, 240, 100),
+                         "Picked (%d,%d)", selectedColumn, selectedRow);
 
     if (controlsOpen) {
         FillBox(18, 20, screen->w - 36, screen->h - 40, Rgb(19, 24, 36));
@@ -1111,11 +1101,11 @@ void LevelEditorRender()
                    Rgb(205, 215, 230));
         DrawString(32, 142, "GAMEPAD PLAYERS  (each pad has its own cursor + tile brush)",
                    Rgb(145, 205, 255));
-        DrawString(48, 161, "Left stick / D-pad: move cursor   A (button 1): place",
+        DrawString(48, 161, "Left stick / D-pad: move cursor   Button 0: place",
                    Rgb(205, 215, 230));
-        DrawString(48, 179, "B (button 2): erase   X (button 3): copy tile under cursor",
+        DrawString(48, 179, "Button 1: erase   Button 2: sample tile under cursor",
                    Rgb(205, 215, 230));
-        DrawString(48, 197, "LB / RB (buttons 5 / 6): previous / next tile",
+        DrawString(48, 197, "Buttons 4 / 5: previous / next tile",
                    Rgb(205, 215, 230));
         DrawString(32, 227, "SHARED EDITOR", Rgb(145, 205, 255));
         DrawString(48, 246, "P: test level   Ctrl+S: save   Ctrl+O: load   F7: tile logger",
@@ -1124,15 +1114,20 @@ void LevelEditorRender()
                    Rgb(205, 215, 230));
         int count = MultiplayerGetPlayerCount();
         if (count > kMaximumEditorPlayers) count = kMaximumEditorPlayers;
-        for (int player = 1; player < count; ++player) {
-            Uint8 red, green, blue;
-            EditorPlayerColor(player, red, green, blue);
-            DrawFormatString(32, 300 + (player - 1) * 14, Rgb(red, green, blue),
-                             "P%d uses Gamepad %d", player + 1, player);
-        }
-        if (count <= 1)
+        if (count <= 1) {
             DrawString(32, 300, "No gamepads detected. Connect one before starting the game.",
                        Rgb(190, 200, 215));
+        } else {
+            for (int player = 1; player < count; ++player) {
+                Uint8 red, green, blue;
+                EditorPlayerColor(player, red, green, blue);
+                int column = (player - 1) / 4;
+                int row = (player - 1) % 4;
+                DrawFormatString(32 + column * 245, 300 + row * 19,
+                                 Rgb(red, green, blue),
+                                 "P%d = Gamepad %d", player + 1, player);
+            }
+        }
     }
 }
 
