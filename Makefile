@@ -8,7 +8,7 @@ OBJECTS := main.o loadg.o DxLib.o Multiplayer.o LevelEditor.o
 $(TARGET): $(OBJECTS)
 	$(CXX) $(OBJECTS) -o $(TARGET) $(SDL_LIBS) -lSDL_gfx -lSDL_image -lSDL_mixer -lSDL_ttf -lm
 
-main.o: main.cpp main.h Multiplayer.h DxLib.h
+main.o: main.cpp main.h Multiplayer.h DxLib.h LevelEditor.h
 	$(CXX) $(CXXFLAGS) -c main.cpp -o main.o
 
 loadg.o: loadg.cpp main.h DxLib.h
