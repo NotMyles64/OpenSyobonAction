@@ -32,6 +32,12 @@ const int kMaximumWidth = 5000;
 const int kMaximumPlaytestBlocks = 600;
 const int kMaximumEditorPlayers = MULTIPLAYER_MAX_PLAYERS;
 const int kPalettePageSize = 30;
+// SDL 1.2's standard XInput-style button order for the Switch Pro layout:
+// A=0, B=1, L1=4, R1=5. Keep these centralized for the editor.
+const int kEditorButtonA = 0;
+const int kEditorButtonB = 1;
+const int kEditorButtonL1 = 4;
+const int kEditorButtonR1 = 5;
 static const int kSupportedTileIds[] = {
     1, 2, 3, 4, 5, 6, 7, 8, 9, 10,
     11, 12, 13, 14, 15, 16, 17, 18, 19,
@@ -819,8 +825,10 @@ void LevelEditorUpdate()
             gamepadButtonWasDown[player][button] = buttons[button];
         }
 
-        if (pressed[4]) CycleBrush(player, -1);
-        if (pressed[5]) CycleBrush(player, 1);
+        // Nintendo Switch Pro Controller layout:
+        // A places, B erases, L1/R1 change this player's brush.
+        if (pressed[kEditorButtonL1]) CycleBrush(player, -1);
+        if (pressed[kEditorButtonR1]) CycleBrush(player, 1);
 
         int column = static_cast<int>(editorCursorColumn[player]);
         int row = static_cast<int>(editorCursorRow[player]);
@@ -830,7 +838,7 @@ void LevelEditorUpdate()
         if (pressed[2] && TileAt(column, row) != 0)
             SetBrush(player, TileAt(column, row));
 
-        if (!inspectorOpen && buttons[0]) {
+        if (!inspectorOpen && buttons[kEditorButtonA]) {
             TileAt(column, row) = static_cast<unsigned char>(selectedTiles[player]);
             int index = IndexFor(column, row);
             editorBlockKind[index] = 0;
@@ -838,7 +846,7 @@ void LevelEditorUpdate()
             editorReward[index] = 0;
             selectedTileValid = false;
         }
-        if (!inspectorOpen && buttons[1]) {
+        if (!inspectorOpen && buttons[kEditorButtonB]) {
             TileAt(column, row) = 0;
             int index = IndexFor(column, row);
             editorBlockKind[index] = 0;
@@ -1126,16 +1134,21 @@ void LevelEditorRender()
                    Rgb(205, 215, 230));
         DrawString(32, 142, "GAMEPAD PLAYERS  (each pad has its own cursor + tile brush)",
                    Rgb(145, 205, 255));
-        DrawString(48, 161, "Left stick / D-pad: move cursor   Button 0: place",
+        DrawString(48, 161, "Left stick / D-pad: move cursor   A: place",
                    Rgb(205, 215, 230));
-        DrawString(48, 179, "Button 1: erase   Button 2: sample tile under cursor",
+        DrawString(48, 179, "B: erase   X: sample tile under cursor",
                    Rgb(205, 215, 230));
-        DrawString(48, 197, "Buttons 4 / 5: previous / next tile",
+        DrawString(48, 197, "L1: previous brush   R1: next brush",
                    Rgb(205, 215, 230));
-        DrawString(32, 227, "SHARED EDITOR", Rgb(145, 205, 255));
-        DrawString(48, 246, "P: test level   Ctrl+S: save   Ctrl+O: load   F7: tile logger",
+        DrawString(32, 227, "P1 IS THE EDITOR ADMIN", Rgb(145, 205, 255));
+        DrawString(48, 246, "Only P1 can select tiles for properties and edit block settings.",
                    Rgb(205, 215, 230));
-        DrawString(48, 264, "G: grid   L: linking mode   Backspace: delete selected tile",
+        DrawString(48, 264, "P2-P8 can move, place, erase, sample and change their own brush.",
+                   Rgb(205, 215, 230));
+        DrawString(32, 286, "SHARED EDITOR", Rgb(145, 205, 255));
+        DrawString(48, 305, "P: test   Ctrl+S: save   Ctrl+O: load   F7: logger",
+                   Rgb(205, 215, 230));
+        DrawString(48, 323, "G: grid   L: linking mode   Backspace: delete selected tile",
                    Rgb(205, 215, 230));
         int count = MultiplayerGetPlayerCount();
         if (count > kMaximumEditorPlayers) count = kMaximumEditorPlayers;
