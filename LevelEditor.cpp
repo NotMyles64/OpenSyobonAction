@@ -1,0 +1,636 @@
+#include "LevelEditor.h"
+#include "main.h"
+
+#include <algorithm>
+#include <cmath>
+#include <cstdio>
+#include <fstream>
+#include <string>
+#include <vector>
+
+#ifdef _WIN32
+#include <direct.h>
+#else
+#include <sys/stat.h>
+#endif
+
+namespace {
+const int kEditorRows = 17;
+const int kMaximumWidth = 5000;
+const int kMaximumPlaytestBlocks = 600;
+const char* kSavePath = "custom_levels/last.syo";
+
+std::vector<unsigned char> editorTiles;
+int editorWidth = 100;
+int selectedTile = 1;
+int selectedColumn = -1;
+int selectedRow = -1;
+bool selectedTileValid = false;
+bool paletteOpen = false;
+bool gridVisible = true;
+bool linkingMode = false;
+bool playtesting = false;
+double cameraColumn = 0.0;
+double cameraRow = 0.0;
+double zoom = 0.70;
+bool previousLeftMouse = false;
+bool previousRightMouse = false;
+bool previousKeys[SDLK_LAST];
+std::string statusText;
+int statusFrames = 0;
+
+int IndexFor(int column, int row)
+{
+    return row * editorWidth + column;
+}
+
+unsigned char& TileAt(int column, int row)
+{
+    return editorTiles[IndexFor(column, row)];
+}
+
+void SetStatus(const std::string& message, int frames = 180)
+{
+    statusText = message;
+    statusFrames = frames;
+}
+
+bool KeyPressed(int key)
+{
+    bool down = CheckHitKey(key) != 0;
+    bool pressed = down && !previousKeys[key];
+    previousKeys[key] = down;
+    return pressed;
+}
+
+bool ShiftDown()
+{
+    return CheckHitKey(SDLK_LSHIFT) || CheckHitKey(SDLK_RSHIFT);
+}
+
+bool ControlDown()
+{
+    return CheckHitKey(SDLK_LCTRL) || CheckHitKey(SDLK_RCTRL);
+}
+
+int TileCount()
+{
+    int count = 0;
+    for (size_t i = 0; i < editorTiles.size(); ++i) {
+        if (editorTiles[i] != 0)
+            ++count;
+    }
+    return count;
+}
+
+void CreateDefaultLevel()
+{
+    editorWidth = 100;
+    editorTiles.assign(editorWidth * kEditorRows, 0);
+
+    // A short, safe starter floor makes the first playtest immediately usable.
+    for (int column = 0; column < editorWidth; ++column) {
+        TileAt(column, 15) = 5;
+        TileAt(column, 16) = 6;
+    }
+}
+
+bool SaveLevel()
+{
+#ifdef _WIN32
+    _mkdir("custom_levels");
+#else
+    mkdir("custom_levels", 0755);
+#endif
+
+    std::ofstream file(kSavePath);
+    if (!file.good())
+        return false;
+
+    file << "SYOBON_CUSTOM_LEVEL 1\n";
+    file << editorWidth << " " << kEditorRows << "\n";
+    for (int row = 0; row < kEditorRows; ++row) {
+        for (int column = 0; column < editorWidth; ++column) {
+            if (column)
+                file << ' ';
+            file << static_cast<int>(TileAt(column, row));
+        }
+        file << '\n';
+    }
+    return file.good();
+}
+
+bool LoadLevel()
+{
+    std::ifstream file(kSavePath);
+    if (!file.good())
+        return false;
+
+    std::string magic;
+    int version = 0;
+    int width = 0;
+    int height = 0;
+    if (!(file >> magic >> version) ||
+        magic != "SYOBON_CUSTOM_LEVEL" || version != 1 ||
+        !(file >> width >> height) ||
+        width < 20 || width > kMaximumWidth ||
+        height != kEditorRows) {
+        return false;
+    }
+
+    std::vector<unsigned char> loaded(width * kEditorRows, 0);
+    for (int row = 0; row < kEditorRows; ++row) {
+        for (int column = 0; column < width; ++column) {
+            int value = 0;
+            if (!(file >> value) || value < 0 || value > 19)
+                return false;
+            loaded[row * width + column] =
+                static_cast<unsigned char>(value);
+        }
+    }
+
+    editorWidth = width;
+    editorTiles.swap(loaded);
+    return true;
+}
+
+void ResizeLevel(int newWidth)
+{
+    if (newWidth < 20 || newWidth > kMaximumWidth)
+        return;
+    if (newWidth < editorWidth) {
+        for (int row = 0; row < kEditorRows; ++row) {
+            for (int column = newWidth; column < editorWidth; ++column) {
+                if (TileAt(column, row) != 0) {
+                    SetStatus("Cannot shrink: tiles exist past the new edge.");
+                    return;
+                }
+            }
+        }
+    }
+
+    std::vector<unsigned char> resized(newWidth * kEditorRows, 0);
+    int copyWidth = std::min(editorWidth, newWidth);
+    for (int row = 0; row < kEditorRows; ++row) {
+        for (int column = 0; column < copyWidth; ++column)
+            resized[row * newWidth + column] = TileAt(column, row);
+    }
+    editorTiles.swap(resized);
+    editorWidth = newWidth;
+    cameraColumn = std::max(0.0, std::min(cameraColumn,
+                       std::max(0.0, editorWidth - 1.0)));
+    SetStatus("Level width changed to " + std::to_string(editorWidth) + " columns.");
+}
+
+void MoveSelection(int dx, int dy)
+{
+    if (!selectedTileValid)
+        return;
+
+    int newColumn = selectedColumn + dx;
+    int newRow = selectedRow + dy;
+    if (newColumn < 0 || newColumn >= editorWidth ||
+        newRow < 0 || newRow >= kEditorRows)
+        return;
+    if (TileAt(newColumn, newRow) != 0) {
+        SetStatus("Selected tile cannot move into an occupied cell.");
+        return;
+    }
+
+    TileAt(newColumn, newRow) = TileAt(selectedColumn, selectedRow);
+    TileAt(selectedColumn, selectedRow) = 0;
+    selectedColumn = newColumn;
+    selectedRow = newRow;
+}
+
+void SelectBrushFromWheel(int wheel)
+{
+    if (wheel == 0)
+        return;
+    int next = selectedTile;
+    while (wheel > 0) {
+        ++next;
+        if (next > 19)
+            next = 1;
+        --wheel;
+    }
+    while (wheel < 0) {
+        --next;
+        if (next < 1)
+            next = 19;
+        ++wheel;
+    }
+    selectedTile = next;
+}
+
+void TileColor(int tile, Uint8& red, Uint8& green, Uint8& blue)
+{
+    switch (tile) {
+    case 1: red = 150; green = 87; blue = 52; break;
+    case 2: red = 95; green = 155; blue = 215; break;
+    case 3: red = 185; green = 185; blue = 185; break;
+    case 4: red = 115; green = 115; blue = 125; break;
+    case 5: red = 70; green = 170; blue = 70; break;
+    case 6: red = 55; green = 105; blue = 55; break;
+    case 7: red = 110; green = 65; blue = 160; break;
+    case 8: red = 185; green = 135; blue = 65; break;
+    case 9: red = 235; green = 195; blue = 55; break;
+    case 10: red = 75; green = 175; blue = 175; break;
+    case 11: red = 180; green = 95; blue = 95; break;
+    case 12: red = 110; green = 145; blue = 205; break;
+    case 13: red = 175; green = 125; blue = 195; break;
+    case 14: red = 190; green = 155; blue = 90; break;
+    case 15: red = 85; green = 145; blue = 105; break;
+    case 16: red = 165; green = 165; blue = 90; break;
+    case 17: red = 120; green = 120; blue = 180; break;
+    case 18: red = 190; green = 115; blue = 155; break;
+    default: red = 130; green = 160; blue = 190; break;
+    }
+}
+
+Uint32 Rgb(Uint8 red, Uint8 green, Uint8 blue)
+{
+    return SDL_MapRGB(screen->format, red, green, blue);
+}
+
+void FillBox(int x, int y, int width, int height, Uint32 color)
+{
+    SDL_Rect rectangle;
+    rectangle.x = static_cast<Sint16>(x);
+    rectangle.y = static_cast<Sint16>(y);
+    rectangle.w = static_cast<Uint16>(std::max(0, width));
+    rectangle.h = static_cast<Uint16>(std::max(0, height));
+    SDL_FillRect(screen, &rectangle, color);
+}
+
+void DrawPalette(int mouseX, int mouseY)
+{
+    const int panelX = 5;
+    const int panelY = 40;
+    const int buttonWidth = 30;
+    const int buttonHeight = 25;
+    FillBox(panelX, panelY, 132, 166, Rgb(28, 32, 45));
+    rectangleColor(screen, panelX, panelY, panelX + 131, panelY + 165,
+                   Rgb(115, 125, 145));
+    DrawFormatString(panelX + 7, panelY + 5, Rgb(245, 245, 245),
+                     "TILE MENU");
+    for (int tile = 1; tile <= 19; ++tile) {
+        int index = tile - 1;
+        int column = index % 4;
+        int row = index / 4;
+        int x = panelX + 7 + column * 31;
+        int y = panelY + 25 + row * 27;
+        Uint8 red, green, blue;
+        TileColor(tile, red, green, blue);
+        FillBox(x, y, buttonWidth - 4, buttonHeight - 4,
+                Rgb(red, green, blue));
+        rectangleColor(screen, x, y, x + buttonWidth - 5,
+                       y + buttonHeight - 5,
+                       tile == selectedTile ? Rgb(255, 235, 90)
+                                             : Rgb(15, 15, 20));
+        DrawFormatString(x + 8, y + 4, Rgb(255, 255, 255), "%d", tile);
+        if (mouseX >= x && mouseX < x + buttonWidth - 4 &&
+            mouseY >= y && mouseY < y + buttonHeight - 4) {
+            rectangleColor(screen, x, y, x + buttonWidth - 5,
+                           y + buttonHeight - 5, Rgb(255, 255, 255));
+        }
+    }
+}
+
+bool IsPaletteClick(int mouseX, int mouseY, int& clickedTile)
+{
+    const int panelX = 5;
+    const int panelY = 40;
+    const int buttonWidth = 31;
+    const int buttonHeight = 27;
+    for (int tile = 1; tile <= 19; ++tile) {
+        int index = tile - 1;
+        int column = index % 4;
+        int row = index / 4;
+        int x = panelX + 7 + column * buttonWidth;
+        int y = panelY + 25 + row * buttonHeight;
+        if (mouseX >= x && mouseX < x + 26 &&
+            mouseY >= y && mouseY < y + 21) {
+            clickedTile = tile;
+            return true;
+        }
+    }
+    return false;
+}
+
+} // namespace
+
+void LevelEditorEnter()
+{
+    playtesting = false;
+    editorWidth = 100;
+    editorTiles.clear();
+    CreateDefaultLevel();
+    if (LoadLevel())
+        SetStatus("Loaded custom_levels/last.syo");
+    else
+        SetStatus("New level: starter floor created. Ctrl+S saves it.");
+
+    selectedTile = 1;
+    selectedTileValid = false;
+    selectedColumn = -1;
+    selectedRow = -1;
+    paletteOpen = false;
+    gridVisible = true;
+    linkingMode = false;
+    cameraColumn = 0.0;
+    cameraRow = 0.0;
+    zoom = 0.70;
+    for (int i = 0; i < SDLK_LAST; ++i)
+        previousKeys[i] = false;
+    previousLeftMouse = false;
+    previousRightMouse = false;
+    mainZ = 200;
+    SDL_ShowCursor(SDL_ENABLE);
+}
+
+void LevelEditorUpdate()
+{
+    if (playtesting)
+        return;
+
+    int mouseX = -1;
+    int mouseY = -1;
+    GetMousePosition(&mouseX, &mouseY);
+    Uint8 mouseButtons = GetMouseButtons();
+    bool leftNow = (mouseButtons & SDL_BUTTON(1)) != 0;
+    bool rightNow = (mouseButtons & SDL_BUTTON(3)) != 0;
+    bool leftPressed = leftNow && !previousLeftMouse;
+    bool rightPressed = rightNow && !previousRightMouse;
+    previousLeftMouse = leftNow;
+    previousRightMouse = rightNow;
+
+    SelectBrushFromWheel(GetMouseWheelDelta());
+
+    if (KeyPressed(SDLK_TAB)) {
+        paletteOpen = !paletteOpen;
+        SetStatus(paletteOpen ? "Tile palette opened." : "Tile palette closed.");
+    }
+    if (KeyPressed(SDLK_l)) {
+        linkingMode = !linkingMode;
+        SetStatus(linkingMode
+            ? "Link mode selected. Trigger-link tools are coming in the next phase."
+            : "Link mode off.");
+    }
+    if (KeyPressed(SDLK_g)) {
+        gridVisible = !gridVisible;
+    }
+    if (KeyPressed(SDLK_HOME)) {
+        cameraColumn = 0.0;
+        cameraRow = 0.0;
+        zoom = 0.70;
+    }
+    if (KeyPressed(SDLK_EQUALS) || KeyPressed(SDLK_KP_PLUS))
+        zoom = std::min(1.50, zoom + 0.05);
+    if (KeyPressed(SDLK_MINUS) || KeyPressed(SDLK_KP_MINUS))
+        zoom = std::max(0.45, zoom - 0.05);
+
+    if (KeyPressed(SDLK_LEFTBRACKET))
+        ResizeLevel(editorWidth - 100);
+    if (KeyPressed(SDLK_RIGHTBRACKET))
+        ResizeLevel(editorWidth + 100);
+    if (ControlDown() && KeyPressed(SDLK_s)) {
+        SetStatus(SaveLevel() ? "Saved: custom_levels/last.syo"
+                              : "Save failed. Check folder permissions.");
+    }
+    if (ControlDown() && KeyPressed(SDLK_o)) {
+        SetStatus(LoadLevel() ? "Loaded: custom_levels/last.syo"
+                              : "No valid saved custom level was found.");
+        selectedTileValid = false;
+    }
+
+    if (KeyPressed(SDLK_BACKSPACE) && selectedTileValid) {
+        TileAt(selectedColumn, selectedRow) = 0;
+        selectedTileValid = false;
+        SetStatus("Selected tile deleted.");
+    }
+
+    if (selectedTileValid) {
+        if (KeyPressed(SDLK_w)) MoveSelection(0, -1);
+        if (KeyPressed(SDLK_a)) MoveSelection(-1, 0);
+        if (KeyPressed(SDLK_s)) MoveSelection(0, 1);
+        if (KeyPressed(SDLK_d)) MoveSelection(1, 0);
+    }
+
+    if (KeyPressed(SDLK_p)) {
+        int blocks = TileCount();
+        if (blocks > kMaximumPlaytestBlocks) {
+            SetStatus("Playtest limit: 600 placed tiles. Save still supports the full level.");
+        } else {
+            playtesting = true;
+            sta = 1;
+            stb = 1;
+            stc = 0;
+            mainZ = 10;
+            zxon = 0;
+            maintm = 0;
+            nokori = 2;
+            over = 0;
+            fast = 0;
+            trap = 0;
+            tyuukan = 0;
+            SetStatus("Starting custom level test...");
+        }
+    }
+
+    const double cameraSpeed = 0.35;
+    if (CheckHitKey(KEY_INPUT_LEFT)) cameraColumn -= cameraSpeed;
+    if (CheckHitKey(KEY_INPUT_RIGHT)) cameraColumn += cameraSpeed;
+    if (CheckHitKey(KEY_INPUT_UP)) cameraRow -= cameraSpeed;
+    if (CheckHitKey(KEY_INPUT_DOWN)) cameraRow += cameraSpeed;
+
+    double cellSize = 29.0 * zoom;
+    int gridX = paletteOpen ? 145 : 0;
+    int gridY = 34;
+    int viewWidth = std::max(1, screen->w - gridX);
+    int viewHeight = std::max(1, screen->h - gridY - 22);
+    double visibleColumns = viewWidth / cellSize;
+    double visibleRows = viewHeight / cellSize;
+    cameraColumn = std::max(0.0, std::min(cameraColumn,
+                          std::max(0.0, editorWidth - visibleColumns)));
+    cameraRow = std::max(0.0, std::min(cameraRow,
+                       std::max(0.0, kEditorRows - visibleRows)));
+
+    if (leftPressed && mouseX >= 0 && mouseY >= 0) {
+        int paletteTile = 0;
+        if (paletteOpen && IsPaletteClick(mouseX, mouseY, paletteTile)) {
+            selectedTile = paletteTile;
+            selectedTileValid = false;
+        } else if (mouseX >= gridX && mouseY >= gridY &&
+                   mouseY < screen->h - 22) {
+            int column = static_cast<int>(cameraColumn +
+                           (mouseX - gridX) / cellSize);
+            int row = static_cast<int>(cameraRow +
+                           (mouseY - gridY) / cellSize);
+            if (column >= 0 && column < editorWidth &&
+                row >= 0 && row < kEditorRows) {
+                if (ShiftDown()) {
+                    if (TileAt(column, row) != 0) {
+                        selectedColumn = column;
+                        selectedRow = row;
+                        selectedTile = TileAt(column, row);
+                        selectedTileValid = true;
+                        SetStatus("Tile selected. Move it with WASD; Backspace deletes it.");
+                    } else {
+                        selectedTileValid = false;
+                    }
+                } else {
+                    TileAt(column, row) = static_cast<unsigned char>(selectedTile);
+                    selectedTileValid = false;
+                }
+            }
+        }
+    }
+
+    if (rightPressed && mouseX >= gridX && mouseY >= gridY &&
+        mouseY < screen->h - 22) {
+        int column = static_cast<int>(cameraColumn +
+                       (mouseX - gridX) / cellSize);
+        int row = static_cast<int>(cameraRow +
+                       (mouseY - gridY) / cellSize);
+        if (column >= 0 && column < editorWidth &&
+            row >= 0 && row < kEditorRows) {
+            TileAt(column, row) = 0;
+            if (selectedTileValid && selectedColumn == column &&
+                selectedRow == row)
+                selectedTileValid = false;
+        }
+    }
+
+    if (statusFrames > 0)
+        --statusFrames;
+}
+
+void LevelEditorRender()
+{
+    if (!screen)
+        return;
+
+    SetFontSize(12);
+    SDL_FillRect(screen, NULL, Rgb(23, 27, 37));
+    FillBox(0, 0, screen->w, 32, Rgb(35, 43, 58));
+    FillBox(0, screen->h - 22, screen->w, 22, Rgb(35, 43, 58));
+
+    DrawFormatString(7, 8, Rgb(245, 245, 245),
+                     "LEVEL EDITOR   %d x 17   Brush: %d   Zoom: %d%%",
+                     editorWidth, selectedTile, static_cast<int>(zoom * 100));
+    DrawFormatString(screen->w - 108, 8, Rgb(205, 215, 230),
+                     "Tiles: %d", TileCount());
+
+    double cellSize = 29.0 * zoom;
+    int gridX = paletteOpen ? 145 : 0;
+    int gridY = 34;
+    int viewHeight = screen->h - gridY - 22;
+    int viewWidth = screen->w - gridX;
+    int firstColumn = std::max(0, static_cast<int>(std::floor(cameraColumn)));
+    int lastColumn = std::min(editorWidth,
+        static_cast<int>(std::ceil(cameraColumn + viewWidth / cellSize)) + 1);
+    int firstRow = std::max(0, static_cast<int>(std::floor(cameraRow)));
+    int lastRow = std::min(kEditorRows,
+        static_cast<int>(std::ceil(cameraRow + viewHeight / cellSize)) + 1);
+
+    for (int row = firstRow; row < lastRow; ++row) {
+        for (int column = firstColumn; column < lastColumn; ++column) {
+            int x = gridX + static_cast<int>((column - cameraColumn) * cellSize);
+            int y = gridY + static_cast<int>((row - cameraRow) * cellSize);
+            int size = static_cast<int>(std::ceil(cellSize));
+            unsigned char tile = TileAt(column, row);
+            if (tile != 0) {
+                Uint8 red, green, blue;
+                TileColor(tile, red, green, blue);
+                if (tile == 7) {
+                    rectangleColor(screen, x + 2, y + 2, x + size - 2,
+                                   y + size - 2, Rgb(190, 115, 255));
+                    lineColor(screen, x + 4, y + 4, x + size - 4,
+                              y + size - 4, Rgb(190, 115, 255));
+                } else {
+                    FillBox(x + 1, y + 1, size - 2, size - 2,
+                            Rgb(red, green, blue));
+                    rectangleColor(screen, x, y, x + size - 1, y + size - 1,
+                                   Rgb(20, 24, 30));
+                }
+            }
+
+            if (selectedTileValid && column == selectedColumn &&
+                row == selectedRow) {
+                rectangleColor(screen, x, y, x + size - 1, y + size - 1,
+                               Rgb(255, 240, 70));
+                rectangleColor(screen, x + 2, y + 2,
+                               x + size - 3, y + size - 3,
+                               Rgb(255, 240, 70));
+            }
+            if (gridVisible) {
+                Uint32 gridColor = Rgb(48, 55, 69);
+                lineColor(screen, x, y, x + size, y, gridColor);
+                lineColor(screen, x, y, x, y + size, gridColor);
+            }
+        }
+    }
+
+    if (paletteOpen)
+        DrawPalette(-1, -1);
+
+    if (linkingMode) {
+        FillBox(screen->w - 154, 34, 150, 24, Rgb(80, 48, 105));
+        DrawFormatString(screen->w - 148, 40, Rgb(255, 255, 255),
+                         "LINK MODE (TOOLS LATER)");
+    }
+
+    if (statusFrames > 0 && !statusText.empty())
+        DrawString(6, screen->h - 17, statusText.c_str(),
+                   Rgb(245, 220, 125));
+    else
+        DrawFormatString(6, screen->h - 17, Rgb(220, 225, 235),
+                         "LC place  RC erase  Wheel tile  Arrows camera  Shift+LC select  P test  Ctrl+S save");
+
+    if (selectedTileValid) {
+        DrawFormatString(6, screen->h - 38, Rgb(255, 240, 100),
+                         "Selected: tile %d at (%d, %d)",
+                         selectedTile, selectedColumn, selectedRow);
+    }
+}
+
+void LevelEditorExitToTitle()
+{
+    playtesting = false;
+    selectedTileValid = false;
+    mainZ = 100;
+    SDL_ShowCursor(SDL_DISABLE);
+}
+
+void LevelEditorReturnFromPlaytest()
+{
+    playtesting = false;
+    mainZ = 200;
+    zxon = 0;
+    maintm = 0;
+    selectedTileValid = false;
+    SDL_ShowCursor(SDL_ENABLE);
+    SetStatus("Returned from test. Your editor changes are still here.");
+}
+
+bool LevelEditorIsPlaytesting()
+{
+    return playtesting;
+}
+
+bool LevelEditorCopyStageData(byte target[17][5001], int* width)
+{
+    if (!playtesting || width == NULL ||
+        editorWidth < 20 || editorWidth > kMaximumWidth)
+        return false;
+
+    for (int row = 0; row < kEditorRows; ++row) {
+        for (int column = 0; column <= kMaximumWidth; ++column)
+            target[row][column] = 0;
+        for (int column = 0; column < editorWidth; ++column)
+            target[row][column] = TileAt(column, row);
+    }
+    *width = editorWidth;
+    return true;
+}
