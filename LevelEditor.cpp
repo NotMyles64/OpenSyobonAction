@@ -79,6 +79,9 @@ bool previousKeys[SDLK_LAST];
 std::string statusText;
 int statusFrames = 0;
 
+// Used by the save-file loader before its implementation below.
+bool IsSupportedTileId(int tile);
+
 int IndexFor(int column, int row)
 {
     return row * editorWidth + column;
