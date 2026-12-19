@@ -878,6 +878,10 @@ void LevelEditorRender()
     if (!screen)
         return;
 
+    int mouseX = -1;
+    int mouseY = -1;
+    GetMousePosition(&mouseX, &mouseY);
+
     SetFontSize(12);
     SDL_FillRect(screen, NULL, Rgb(23, 27, 37));
     FillBox(0, 0, screen->w, 32, Rgb(35, 43, 58));
@@ -953,7 +957,25 @@ void LevelEditorRender()
     }
 
     if (paletteOpen)
-        DrawPalette(-1, -1);
+        DrawPalette(mouseX, mouseY);
+
+    // Player 1's mouse cursor is rendered in the same editor grid as the pads.
+    if (mouseX >= gridX && mouseX < screen->w &&
+        mouseY >= gridY && mouseY < screen->h - 22) {
+        int mouseColumn = static_cast<int>(cameraColumn +
+                           (mouseX - gridX) / cellSize);
+        int mouseRow = static_cast<int>(cameraRow +
+                        (mouseY - gridY) / cellSize);
+        if (mouseColumn >= 0 && mouseColumn < editorWidth &&
+            mouseRow >= 0 && mouseRow < kEditorRows) {
+            int cursorX = gridX + static_cast<int>((mouseColumn - cameraColumn) * cellSize);
+            int cursorY = gridY + static_cast<int>((mouseRow - cameraRow) * cellSize);
+            int cursorSize = static_cast<int>(std::ceil(cellSize));
+            rectangleColor(screen, cursorX + 1, cursorY + 1,
+                           cursorX + cursorSize - 2, cursorY + cursorSize - 2,
+                           Rgb(245, 245, 255));
+        }
+    }
 
     // Each connected controller owns a separate cursor and brush.
     int editorPlayerCount = MultiplayerGetPlayerCount();
