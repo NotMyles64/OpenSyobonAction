@@ -79,6 +79,22 @@ bool linkingMode = false;
 bool inspectorOpen = false;
 bool playtesting = false;
 bool loggerOpen = false;
+bool originalStagePickerOpen = false;
+int originalStagePickerSelection = 0;
+struct OriginalStageChoice { int a, b, c; const char* label; };
+const OriginalStageChoice kOriginalStages[] = {
+    {1, 1, 0, "1-1"},
+    {1, 2, 0, "1-2 Part 1"}, {1, 2, 1, "1-2 Part 2"},
+    {1, 2, 2, "1-2 Part 3"},
+    {1, 3, 6, "1-3 Bonus"}, {1, 3, 0, "1-3"},
+    {1, 3, 1, "1-3 Part 2"}, {1, 3, 5, "1-3 Part 3"},
+    {1, 4, 0, "1-4"}, {2, 1, 0, "2-1"},
+    {2, 2, 0, "2-2 Part 1"}, {2, 2, 1, "2-2 Part 2"},
+    {2, 2, 2, "2-2 Part 3"}, {2, 3, 0, "2-3"},
+    {2, 4, 1, "2-4 Part 2"}, {2, 4, 2, "2-4 Part 3"},
+    {3, 1, 0, "3-1"}
+};
+const int kOriginalStageCount = sizeof(kOriginalStages) / sizeof(kOriginalStages[0]);
 int hoveredTileId = 0;
 int hoveredColumn = -1;
 int hoveredRow = -1;
@@ -569,6 +585,8 @@ void LevelEditorEnter()
     linkingMode = false;
     inspectorOpen = false;
     loggerOpen = false;
+    originalStagePickerOpen = false;
+    originalStagePickerSelection = 0;
     hoveredTileId = 0;
     hoveredColumn = -1;
     hoveredRow = -1;
@@ -602,6 +620,50 @@ void LevelEditorUpdate()
     bool leftPressed = leftNow && !previousLeftMouse;
     previousLeftMouse = leftNow;
     previousRightMouse = rightNow;
+
+    if (originalStagePickerOpen) {
+        if (KeyPressed(SDLK_ESCAPE) || KeyPressed(SDLK_F9)) {
+            originalStagePickerOpen = false;
+            SetStatus("Original level picker closed.");
+        } else {
+            if (KeyPressed(SDLK_UP))
+                originalStagePickerSelection = (originalStagePickerSelection + kOriginalStageCount - 1) % kOriginalStageCount;
+            if (KeyPressed(SDLK_DOWN))
+                originalStagePickerSelection = (originalStagePickerSelection + 1) % kOriginalStageCount;
+            if (KeyPressed(SDLK_RETURN)) {
+                const OriginalStageChoice& choice = kOriginalStages[originalStagePickerSelection];
+                byte originalData[17][5001];
+                int originalWidth = 0;
+                if (LevelEditorPreloadOriginalStage(choice.a, choice.b, choice.c,
+                                                    originalData, &originalWidth)) {
+                    editorWidth = originalWidth;
+                    editorTiles.assign(editorWidth * kEditorRows, 0);
+                    editorBlockKind.assign(editorWidth * kEditorRows, 0);
+                    editorBreakOnContact.assign(editorWidth * kEditorRows, 0);
+                    editorReward.assign(editorWidth * kEditorRows, 0);
+                    for (int row = 0; row < kEditorRows; ++row)
+                        for (int column = 0; column < editorWidth; ++column)
+                            TileAt(column, row) = originalData[row][column];
+                    cameraColumn = 0.0;
+                    cameraRow = 0.0;
+                    zoom = 0.45;
+                    selectedTileValid = false;
+                    originalStagePickerOpen = false;
+                    SetStatus(std::string("Loaded original level ") + choice.label +
+                              " (unknown tile IDs are shown numerically).");
+                } else {
+                    SetStatus("Could not preload that original level.");
+                }
+            }
+        }
+        return;
+    }
+    if (KeyPressed(SDLK_F9)) {
+        originalStagePickerOpen = true;
+        originalStagePickerSelection = 0;
+        SetStatus("Choose an original level to preload.");
+        return;
+    }
 
     if (KeyPressed(SDLK_F8))
         controlsOpen = !controlsOpen;
@@ -952,6 +1014,12 @@ void LevelEditorRender()
                     lineColor(screen, x + 4, y + size / 2,
                               x + size - 4, y + size / 2, marker);
                     DrawFormatString(x + 4, y + 4, marker, "%d", tile);
+                } else if (!IsSupportedTileId(tile)) {
+                    FillBox(x + 1, y + 1, size - 2, size - 2,
+                            Rgb(red, green, blue));
+                    rectangleColor(screen, x, y, x + size - 1, y + size - 1,
+                                   Rgb(20, 24, 30));
+                    DrawFormatString(x + 3, y + 3, Rgb(255, 255, 255), "%d", tile);
                 } else if (tile == 7) {
                     rectangleColor(screen, x + 2, y + 2, x + size - 2,
                                    y + size - 2, Rgb(190, 115, 255));
@@ -1140,6 +1208,40 @@ void LevelEditorRender()
     if (selectedTileValid)
         DrawFormatString(screen->w - 205, screen->h - 38, Rgb(255, 240, 100),
                          "Picked (%d,%d)", selectedColumn, selectedRow);
+
+    if (originalStagePickerOpen) {
+        const int panelWidth = std::min(470, screen->w - 40);
+        const int panelHeight = std::min(420, screen->h - 40);
+        const int panelX = (screen->w - panelWidth) / 2;
+        const int panelY = (screen->h - panelHeight) / 2;
+        FillBox(panelX, panelY, panelWidth, panelHeight, Rgb(18, 23, 35));
+        rectangleColor(screen, panelX, panelY, panelX + panelWidth - 1,
+                       panelY + panelHeight - 1, Rgb(130, 175, 220));
+        DrawFormatString(panelX + 14, panelY + 12, Rgb(255, 240, 145),
+                         "PRELOAD ORIGINAL LEVEL  [F9]");
+        DrawString(panelX + 14, panelY + 34,
+                   "Up/Down: choose   Enter: load   Esc: cancel",
+                   Rgb(190, 205, 225));
+        const int rowHeight = 19;
+        const int visibleRows = std::min(kOriginalStageCount,
+                                         (panelHeight - 78) / rowHeight);
+        int first = std::max(0, std::min(originalStagePickerSelection - visibleRows / 2,
+                                         kOriginalStageCount - visibleRows));
+        for (int row = 0; row < visibleRows; ++row) {
+            int index = first + row;
+            int y = panelY + 60 + row * rowHeight;
+            if (index == originalStagePickerSelection)
+                FillBox(panelX + 8, y - 1, panelWidth - 16, rowHeight,
+                        Rgb(65, 85, 115));
+            DrawFormatString(panelX + 18, y + 2,
+                index == originalStagePickerSelection ? Rgb(255, 245, 150)
+                                                       : Rgb(230, 235, 245),
+                "%s", kOriginalStages[index].label);
+        }
+        DrawString(panelX + 14, panelY + panelHeight - 23,
+                   "All original tile IDs are preserved. Unknown IDs show as numbers.",
+                   Rgb(155, 195, 225));
+    }
 
     if (controlsOpen) {
         FillBox(18, 20, screen->w - 36, screen->h - 40, Rgb(19, 24, 36));

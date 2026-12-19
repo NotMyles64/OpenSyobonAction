@@ -10717,6 +10717,54 @@ t=sco;sa[t]=14*29*100+1000;sb[t]=-6000;sc[t]=5000;sd[t]=70000;stype[t]=100;sxtyp
 
 }				//stagep
 
+// Copy an original room into the level editor without leaving its
+// stage selection, camera bounds, theme, counters, or music changed.
+bool LevelEditorPreloadOriginalStage(int stageA, int stageB, int stageC,
+                                     byte target[17][5001], int* width)
+{
+    if (!target || !width)
+        return false;
+
+    const int oldSta = sta, oldStb = stb, oldStc = stc;
+    const int oldScrollx = scrollx;
+    const int oldStagecolor = stagecolor;
+    const int oldTco = tco, oldSco = sco, oldBco = bco, oldSrco = srco;
+    const int oldT = t, oldTt = tt;
+    Mix_Music* oldMusic = otom[0];
+
+    sta = stageA;
+    stb = stageB;
+    stc = stageC;
+    stagep();
+
+    int lastUsedColumn = -1;
+    for (int row = 0; row < 17; ++row) {
+        for (int column = 0; column <= 1000; ++column) {
+            target[row][column] = stagedate[row][column];
+            if (stagedate[row][column] != 0 && column > lastUsedColumn)
+                lastUsedColumn = column;
+        }
+        for (int column = 1001; column <= 5000; ++column)
+            target[row][column] = 0;
+    }
+
+    // scrollx is measured in hundredths of a pixel; each tile is 29 px.
+    int widthFromScroll = scrollx > 0 ? (scrollx + 2899) / 2900 : 0;
+    *width = std::max(20, std::min(1001,
+        std::max(widthFromScroll, lastUsedColumn + 1)));
+
+    sta = oldSta; stb = oldStb; stc = oldStc;
+    scrollx = oldScrollx;
+    stagecolor = oldStagecolor;
+    tco = oldTco; sco = oldSco; bco = oldBco; srco = oldSrco;
+    t = oldT; tt = oldTt;
+    Mix_HaltMusic();
+    otom[0] = oldMusic;
+    if (oldMusic)
+        Mix_PlayMusic(oldMusic, -1);
+    return true;
+}
+
 //BGM変更
 void bgmchange(Mix_Music * x)
 {
