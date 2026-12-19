@@ -27,9 +27,13 @@ namespace {
 const int kEditorRows = 17;
 const int kMaximumWidth = 5000;
 const int kMaximumPlaytestBlocks = 600;
+const int kMaximumTileId = 44;
 const char* kSavePath = "custom_levels/last.syo";
 
 std::vector<unsigned char> editorTiles;
+std::vector<unsigned char> editorBlockKind;
+std::vector<unsigned char> editorBreakOnContact;
+std::vector<unsigned char> editorReward;
 int editorWidth = 100;
 int selectedTile = 1;
 int selectedColumn = -1;
@@ -38,6 +42,7 @@ bool selectedTileValid = false;
 bool paletteOpen = false;
 bool gridVisible = true;
 bool linkingMode = false;
+bool inspectorOpen = false;
 bool playtesting = false;
 double cameraColumn = 0.0;
 double cameraRow = 0.0;
@@ -96,6 +101,9 @@ void CreateDefaultLevel()
 {
     editorWidth = 100;
     editorTiles.assign(editorWidth * kEditorRows, 0);
+    editorBlockKind.assign(editorWidth * kEditorRows, 0);
+    editorBreakOnContact.assign(editorWidth * kEditorRows, 0);
+    editorReward.assign(editorWidth * kEditorRows, 0);
 
     // A short, safe starter floor makes the first playtest immediately usable.
     for (int column = 0; column < editorWidth; ++column) {
@@ -116,13 +124,17 @@ bool SaveLevel()
     if (!file.good())
         return false;
 
-    file << "SYOBON_CUSTOM_LEVEL 1\n";
+    file << "SYOBON_CUSTOM_LEVEL 2\n";
     file << editorWidth << " " << kEditorRows << "\n";
     for (int row = 0; row < kEditorRows; ++row) {
         for (int column = 0; column < editorWidth; ++column) {
             if (column)
                 file << ' ';
-            file << static_cast<int>(TileAt(column, row));
+            int index = IndexFor(column, row);
+            file << static_cast<int>(editorTiles[index]) << ' '
+                 << static_cast<int>(editorBlockKind[index]) << ' '
+                 << static_cast<int>(editorBreakOnContact[index]) << ' '
+                 << static_cast<int>(editorReward[index]);
         }
         file << '\n';
     }
@@ -140,7 +152,7 @@ bool LoadLevel()
     int width = 0;
     int height = 0;
     if (!(file >> magic >> version) ||
-        magic != "SYOBON_CUSTOM_LEVEL" || version != 1 ||
+        magic != "SYOBON_CUSTOM_LEVEL" || (version != 1 && version != 2) ||
         !(file >> width >> height) ||
         width < 20 || width > kMaximumWidth ||
         height != kEditorRows) {
@@ -148,18 +160,32 @@ bool LoadLevel()
     }
 
     std::vector<unsigned char> loaded(width * kEditorRows, 0);
+    std::vector<unsigned char> loadedKind(width * kEditorRows, 0);
+    std::vector<unsigned char> loadedBreak(width * kEditorRows, 0);
+    std::vector<unsigned char> loadedReward(width * kEditorRows, 0);
     for (int row = 0; row < kEditorRows; ++row) {
         for (int column = 0; column < width; ++column) {
             int value = 0;
-            if (!(file >> value) || value < 0 || value > 19)
+            int kind = 0, breaks = 0, reward = 0;
+            if (!(file >> value) || value < 0 || value > kMaximumTileId)
                 return false;
-            loaded[row * width + column] =
-                static_cast<unsigned char>(value);
+            if (version >= 2 && (!(file >> kind >> breaks >> reward) ||
+                kind < 0 || kind > 1 || breaks < 0 || breaks > 1 ||
+                reward < 0 || reward > 4))
+                return false;
+            int index = row * width + column;
+            loaded[index] = static_cast<unsigned char>(value);
+            loadedKind[index] = static_cast<unsigned char>(kind);
+            loadedBreak[index] = static_cast<unsigned char>(breaks);
+            loadedReward[index] = static_cast<unsigned char>(reward);
         }
     }
 
     editorWidth = width;
     editorTiles.swap(loaded);
+    editorBlockKind.swap(loadedKind);
+    editorBreakOnContact.swap(loadedBreak);
+    editorReward.swap(loadedReward);
     return true;
 }
 
@@ -179,12 +205,23 @@ void ResizeLevel(int newWidth)
     }
 
     std::vector<unsigned char> resized(newWidth * kEditorRows, 0);
+    std::vector<unsigned char> resizedKind(newWidth * kEditorRows, 0);
+    std::vector<unsigned char> resizedBreak(newWidth * kEditorRows, 0);
+    std::vector<unsigned char> resizedReward(newWidth * kEditorRows, 0);
     int copyWidth = std::min(editorWidth, newWidth);
     for (int row = 0; row < kEditorRows; ++row) {
         for (int column = 0; column < copyWidth; ++column)
-            resized[row * newWidth + column] = TileAt(column, row);
+            int oldIndex = IndexFor(column, row);
+            int newIndex = row * newWidth + column;
+            resized[newIndex] = editorTiles[oldIndex];
+            resizedKind[newIndex] = editorBlockKind[oldIndex];
+            resizedBreak[newIndex] = editorBreakOnContact[oldIndex];
+            resizedReward[newIndex] = editorReward[oldIndex];
     }
     editorTiles.swap(resized);
+    editorBlockKind.swap(resizedKind);
+    editorBreakOnContact.swap(resizedBreak);
+    editorReward.swap(resizedReward);
     editorWidth = newWidth;
     cameraColumn = std::max(0.0, std::min(cameraColumn,
                        std::max(0.0, editorWidth - 1.0)));
@@ -206,8 +243,16 @@ void MoveSelection(int dx, int dy)
         return;
     }
 
-    TileAt(newColumn, newRow) = TileAt(selectedColumn, selectedRow);
-    TileAt(selectedColumn, selectedRow) = 0;
+    int oldIndex = IndexFor(selectedColumn, selectedRow);
+    int newIndex = IndexFor(newColumn, newRow);
+    editorTiles[newIndex] = editorTiles[oldIndex];
+    editorBlockKind[newIndex] = editorBlockKind[oldIndex];
+    editorBreakOnContact[newIndex] = editorBreakOnContact[oldIndex];
+    editorReward[newIndex] = editorReward[oldIndex];
+    editorTiles[oldIndex] = 0;
+    editorBlockKind[oldIndex] = 0;
+    editorBreakOnContact[oldIndex] = 0;
+    editorReward[oldIndex] = 0;
     selectedColumn = newColumn;
     selectedRow = newRow;
 }
@@ -219,14 +264,14 @@ void SelectBrushFromWheel(int wheel)
     int next = selectedTile;
     while (wheel > 0) {
         ++next;
-        if (next > 19)
+        if (next > kMaximumTileId)
             next = 1;
         --wheel;
     }
     while (wheel < 0) {
         --next;
         if (next < 1)
-            next = 19;
+            next = kMaximumTileId;
         ++wheel;
     }
     selectedTile = next;
@@ -253,6 +298,12 @@ void TileColor(int tile, Uint8& red, Uint8& green, Uint8& blue)
     case 16: red = 165; green = 165; blue = 90; break;
     case 17: red = 120; green = 120; blue = 180; break;
     case 18: red = 190; green = 115; blue = 155; break;
+    case 20: case 21: case 22: case 23: case 24:
+    case 25: case 26: case 27: case 28: case 29:
+        red = 90; green = 145; blue = 185; break;
+    case 30: red = 210; green = 70; blue = 70; break;
+    case 40: case 41: case 43: case 44:
+        red = 210; green = 120; blue = 65; break;
     default: red = 130; green = 160; blue = 190; break;
     }
 }
@@ -278,38 +329,31 @@ void DrawPalette(int mouseX, int mouseY)
     const int panelY = 40;
     const int buttonWidth = 101;
     const int buttonHeight = 24;
-    FillBox(panelX, panelY, 214, 302, Rgb(28, 32, 45));
-    rectangleColor(screen, panelX, panelY, panelX + 213, panelY + 301,
+    FillBox(panelX, panelY, 214, 590, Rgb(28, 32, 45));
+    rectangleColor(screen, panelX, panelY, panelX + 213, panelY + 589,
                    Rgb(115, 125, 145));
     DrawFormatString(panelX + 8, panelY + 5, Rgb(245, 245, 245),
                      "BRUSH PALETTE");
     DrawFormatString(panelX + 8, panelY + 20, Rgb(155, 175, 200),
                      "ID   GAME TILE");
 
-    static const char* names[20] = {
-        "0  Empty / air",
-        "1  Brick",
-        "2  Coin",
-        "3  Empty tile",
-        "4  Platform base",
-        "5  Ground",
-        "6  Ground (alt.)",
-        "7  Hidden block",
-        "8  Special tile 8",
-        "9  Coin pickup",
-        "10 Special tile 10",
-        "11 Special tile 11",
-        "12 Special tile 12",
-        "13 Special tile 13",
-        "14 Special tile 14",
-        "15 Special tile 15",
-        "16 Special tile 16",
-        "17 Special tile 17",
-        "18 Special tile 18",
-        "19 Special tile 19"
+    static const char* names[45] = {
+        "0 Empty", "1 Brick", "2 Coin", "3 Empty tile", "4 Platform base",
+        "5 Ground", "6 Ground alt.", "7 Hidden block", "8 Special 8",
+        "9 Coin pickup", "10 Spike", "11 Special 11", "12 Special 12",
+        "13 Special 13", "14 Special 14", "15 Special 15", "16 Special 16",
+        "17 Special 17", "18 Special 18", "19 Special 19",
+        "20 Moving platform", "21 Moving platform", "22 Moving platform",
+        "23 Moving platform", "24 Moving platform", "25 Moving platform",
+        "26 Moving platform", "27 Moving platform", "28 Moving platform",
+        "29 Moving platform", "30 Falling block trap", "31 Reserved",
+        "32 Reserved", "33 Reserved", "34 Reserved", "35 Reserved",
+        "36 Reserved", "37 Reserved", "38 Reserved", "39 Reserved",
+        "40 Trap type 1", "41 Trap type 2", "42 Reserved",
+        "43 Trap type 1", "44 Trap type 5"
     };
 
-    for (int tile = 1; tile <= 19; ++tile) {
+    for (int tile = 1; tile <= kMaximumTileId; ++tile) {
         int index = tile - 1;
         int column = index % 2;
         int row = index / 2;
@@ -333,8 +377,8 @@ void DrawPalette(int mouseX, int mouseY)
         }
     }
 
-    DrawFormatString(panelX + 8, panelY + 284, Rgb(155, 175, 200),
-                     "10-19: special IDs");
+    DrawFormatString(panelX + 8, panelY + 570, Rgb(155, 175, 200),
+                     "20-29 platforms | 30, 40-44 traps");
 }
 
 bool IsPaletteClick(int mouseX, int mouseY, int& clickedTile)
@@ -378,6 +422,7 @@ void LevelEditorEnter()
     paletteOpen = false;
     gridVisible = true;
     linkingMode = false;
+    inspectorOpen = false;
     cameraColumn = 0.0;
     cameraRow = 0.0;
     zoom = 0.70;
