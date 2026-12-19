@@ -13,8 +13,15 @@
 #include <sys/stat.h>
 #endif
 
-#include "main.h"
 #include "LevelEditor.h"
+
+// Only the game state touched by the editor is imported here. Avoid main.h:
+// its legacy end()/byte macros leak into unrelated C++ library code.
+extern int mainZ, sta, stb, stc;
+extern int zxon, maintm, nokori, over, fast, trap, tyuukan;
+extern int ma, mb, stagecolor;
+extern Mix_Music* otom[6];
+void bgmchange(Mix_Music* music);
 
 namespace {
 const int kEditorRows = 17;
