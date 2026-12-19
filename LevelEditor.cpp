@@ -40,13 +40,10 @@ const int kEditorButtonL1 = 4;
 const int kEditorButtonR1 = 5;
 static const int kSupportedTileIds[] = {
     1, 2, 3, 4, 5, 6, 7, 8, 9, 10,
-    11, 12, 13, 14, 15, 16, 17, 18, 19,
-    20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30,
-    31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44,
-    50, 51, 52, 53, 54, 55, 56, 57, 58, 59,
-    60, 61, 62, 63, 64, 65, 66, 67, 68, 69,
-    70, 71, 72, 73, 74, 75, 76, 77, 78, 79,
-    80, 81, 82, 83, 84, 85, 86, 87, 88, 89, 99
+    16, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30,
+    40, 41, 43, 44,
+    50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60,
+    80, 81, 82, 83, 84, 85, 86
 };
 const int kSupportedTileCount = sizeof(kSupportedTileIds) / sizeof(kSupportedTileIds[0]);
 const char* kSavePath = "custom_levels/last.syo";
@@ -360,36 +357,37 @@ void EditorPlayerColor(int player, Uint8& red, Uint8& green, Uint8& blue)
 
 const char* TileName(int tile)
 {
-    static char dynamicName[48];
-    if (tile >= 50 && tile <= 79) {
-        snprintf(dynamicName, sizeof(dynamicName), "Enemy spawn %d", tile - 50);
-        return dynamicName;
-    }
-    if (tile >= 80 && tile <= 89) {
-        snprintf(dynamicName, sizeof(dynamicName), "Background %d", tile - 80);
-        return dynamicName;
-    }
-    if (tile == 99)
-        return "Goal";
     static const char* names[45] = {
         "Empty", "Brick", "Coin block", "Used coin block", "Hard block",
         "Ground", "Ground alt.", "Hidden block", "Cloud block", "Coin",
-        "Spike", "Invisible / solid?", "Invisible / solid?",
-        "Invisible / solid?", "Invisible / solid?", "Invisible / solid?",
-        "Spring", "Invisible / solid?", "Invisible / solid?", "Invisible / solid?",
+        "Spike", "Removed", "Removed", "Removed", "Removed", "Removed",
+        "Spring", "Removed", "Removed", "Removed",
         "Yellow platform", "Yellow platform", "Yellow platform",
         "Yellow platform", "Yellow platform", "Yellow platform",
         "Yellow platform", "Yellow platform", "Yellow platform",
-        "Yellow platform", "Checkpoint flag", "Invisible / no collision",
-        "Invisible / no collision", "Invisible / no collision",
-        "Invisible / no collision", "Invisible / no collision",
-        "Invisible / no collision", "Invisible / no collision",
-        "Invisible / no collision", "Invisible / no collision",
-        "Vertical pipe end", "Vertical pipe middle", "Invisible / unknown",
-        "Horizontal pipe end", "Horizontal pipe middle"
+        "Yellow platform", "Checkpoint flag", "Removed", "Removed",
+        "Removed", "Removed", "Removed", "Removed", "Removed",
+        "Removed", "Removed", "Vertical pipe end", "Vertical pipe middle",
+        "Removed", "Horizontal pipe end", "Horizontal pipe middle"
     };
+    if (tile >= 50 && tile <= 60) {
+        static const char* enemies[11] = {
+            "Onion", "Turtle Onion", "Closed Turtle Onion", "Fish",
+            "Spiky Onion", "Bear", "Throwing Guy", "Airplane Onion",
+            "Cape Guy", "Fire Shard", "Fire Blast"
+        };
+        return enemies[tile - 50];
+    }
+    if (tile >= 80 && tile <= 86) {
+        static const char* backgrounds[7] = {
+            "Big Bush", "Tiny Bush", "Cloud Guy", "Castle",
+            "Mini Cloud Guy", "Tree", "Lava"
+        };
+        return backgrounds[tile - 80];
+    }
     return tile >= 0 && tile <= 44 ? names[tile] : "Unknown";
 }
+
 bool IsInvisibleTile(int tile)
 {
     return (tile >= 11 && tile <= 15) ||
