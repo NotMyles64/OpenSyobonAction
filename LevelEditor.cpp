@@ -663,6 +663,33 @@ void LevelEditorUpdate()
     previousLeftMouse = leftNow;
     previousRightMouse = rightNow;
 
+    bool eraseButtonInteraction = false;
+    if (leftPressed && mouseX >= eraseButtonX && mouseX < eraseButtonX + 80 &&
+        mouseY >= eraseButtonY && mouseY < eraseButtonY + 24) {
+        eraseButtonDragging = true;
+        eraseButtonMoved = false;
+        eraseDragOffsetX = mouseX - eraseButtonX;
+        eraseDragOffsetY = mouseY - eraseButtonY;
+        eraseButtonInteraction = true;
+    }
+    if (eraseButtonDragging && leftNow) {
+        int nextX = std::max(0, std::min(screen->w - 80, mouseX - eraseDragOffsetX));
+        int nextY = std::max(32, std::min(screen->h - 46, mouseY - eraseDragOffsetY));
+        if (std::abs(nextX - eraseButtonX) > 2 || std::abs(nextY - eraseButtonY) > 2)
+            eraseButtonMoved = true;
+        eraseButtonX = nextX;
+        eraseButtonY = nextY;
+        eraseButtonInteraction = true;
+    }
+    if (eraseButtonDragging && !leftNow) {
+        if (!eraseButtonMoved)
+            eraseMode = !eraseMode;
+        eraseButtonDragging = false;
+        eraseButtonInteraction = true;
+        SetStatus(eraseMode ? "Erase tool ON. Drag across tiles to erase." :
+                              "Erase tool OFF.");
+    }
+
     if (originalStagePickerOpen) {
         if (KeyPressed(SDLK_ESCAPE) || KeyPressed(SDLK_F9)) {
             originalStagePickerOpen = false;
@@ -894,7 +921,7 @@ void LevelEditorUpdate()
     }
 
     bool consumedMapClick = false;
-    if (leftPressed && mouseX >= gridX && mouseY >= gridY &&
+    if (leftPressed && !eraseButtonInteraction && mouseX >= gridX && mouseY >= gridY &&
         mouseY < screen->h - 22 && mouseColumn >= 0 && mouseRow >= 0) {
         if (linkingMode) {
             if (clickedEntity >= 0) {
@@ -959,7 +986,7 @@ void LevelEditorUpdate()
     }
 
     if (!linkingMode && editorLayer == 0 && !inspectorOpen && !eraseMode &&
-        leftNow && !ShiftDown() && mouseColumn >= 0 && mouseRow >= 0 &&
+        leftNow && !eraseButtonDragging && !ShiftDown() && mouseColumn >= 0 && mouseRow >= 0 &&
         mouseX >= gridX && mouseY >= gridY && mouseY < screen->h - 22) {
         TileAt(mouseColumn, mouseRow) = static_cast<unsigned char>(selectedTiles[0]);
         int index = IndexFor(mouseColumn, mouseRow);
@@ -1014,7 +1041,7 @@ void LevelEditorUpdate()
     }
 
     if (!deletedTrapMarker && !linkingMode && !inspectorOpen &&
-        (rightPressed || (eraseMode && leftNow)) && mouseColumn >= 0 && mouseRow >= 0 &&
+        (rightPressed || (eraseMode && leftNow && !eraseButtonDragging)) && mouseColumn >= 0 && mouseRow >= 0 &&
         mouseX >= gridX && mouseY >= gridY && mouseY < screen->h - 22) {
         TileAt(mouseColumn, mouseRow) = 0;
         int index = IndexFor(mouseColumn, mouseRow);
