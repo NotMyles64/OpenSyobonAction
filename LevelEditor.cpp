@@ -892,8 +892,8 @@ void LevelEditorUpdate()
         }
     }
 
-    if (!linkingMode && editorLayer == 0 && !inspectorOpen && !eraseMode &&
-        leftNow && !eraseButtonDragging && !ShiftDown() && mouseColumn >= 0 && mouseRow >= 0 &&
+    if (!linkingMode && editorLayer == 0 && !inspectorOpen &&
+        leftNow && !ShiftDown() && mouseColumn >= 0 && mouseRow >= 0 &&
         mouseX >= gridX && mouseY >= gridY && mouseY < screen->h - 22) {
         TileAt(mouseColumn, mouseRow) = static_cast<unsigned char>(selectedTiles[0]);
         int index = IndexFor(mouseColumn, mouseRow);
@@ -901,6 +901,26 @@ void LevelEditorUpdate()
         editorBreakOnContact[index] = 0;
         editorReward[index] = 0;
         selectedTileValid = false;
+    }
+
+    // Dragging places one entity marker per visited cell in non-tile layers.
+    if (!linkingMode && editorLayer != 0 && !inspectorOpen && leftNow &&
+        !ShiftDown() && mouseColumn >= 0 && mouseRow >= 0 &&
+        mouseX >= gridX && mouseY >= gridY && mouseY < screen->h - 22) {
+        int kind = editorLayer == 1 ? 0 : editorLayer == 2 ? 1 : 2;
+        int px = mouseColumn * 29 + 14, py = mouseRow * 29 + 14;
+        bool exists = false;
+        for (size_t i = 0; i < editorEntities.size(); ++i)
+            if (editorEntities[i].kind == kind && editorEntities[i].x == px &&
+                editorEntities[i].y == py && editorEntities[i].type == ActiveBrush(0)) {
+                exists = true; break;
+            }
+        if (!exists) {
+            LevelEditorEntity entity;
+            entity.kind = kind; entity.x = px; entity.y = py;
+            entity.type = ActiveBrush(0); entity.width = 29; entity.height = 29;
+            editorEntities.push_back(entity);
+        }
     }
 
     // Right-clicking a T marker deletes the marker and all of its links.
