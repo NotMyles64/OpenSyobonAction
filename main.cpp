@@ -1,5 +1,9 @@
 #include "main.h"
 
+// Title-screen level selection state (F1 opens/closes the selector).
+static bool levelSelectActive = false;
+static bool levelSelectF1WasDown = false;
+
 // プログラムは WinMain から始まります
 //Changed to ansi c++ main()
 int main(int argc, char *argv[])
@@ -1129,9 +1133,13 @@ void rpaint()
 
 	setcolor(0, 0, 0);
 	str("Enterキーを押せ!!", 240 - 8 * 20 / 2, 250);
-    DrawFormatString(130, 285, GetColor(0, 0, 0), "Players: %d  (F2)", MultiplayerGetPlayerCount());
-    DrawFormatString(45, 315, GetColor(0, 0, 0), "P1: Arrows + Z   P2: Gamepad 1   P3: Gamepad 2   F4: Fullscreen   F5: Aspect Ratio");
-    DrawFormatString(45, 340, GetColor(0, 0, 0), "F5 cycles: 1:1  |  4:3  |  16:9  |  2:1");
+    DrawFormatString(125, 280, GetColor(0, 0, 0), "Level: %d-%d", sta, stb);
+    DrawFormatString(125, 300, GetColor(0, 0, 0), "Players: %d", MultiplayerGetPlayerCount());
+    if (levelSelectActive)
+        DrawFormatString(65, 325, GetColor(180, 0, 0), "Choose 1-9, then press ENTER");
+    else
+        DrawFormatString(65, 325, GetColor(0, 0, 0), "F1: Level Select");
+    DrawFormatString(45, 350, GetColor(0, 0, 0), "P1: Arrows + Z   F4: Fullscreen   F5: Aspect Ratio");
 
     }
     ScreenFlip();
@@ -4535,17 +4543,40 @@ void Mainprogram()
     if (mainZ == 100) {
         MultiplayerHandleTitleInput();
 
-        // Handle title start in the main loop rather than the per-player pass.
+        // F1 opens/closes the nine-level selector. Number keys choose a level.
+        bool f1Down = CheckHitKey(KEY_INPUT_F1) != 0;
+        if (f1Down && !levelSelectF1WasDown)
+            levelSelectActive = !levelSelectActive;
+        levelSelectF1WasDown = f1Down;
+
+        if (levelSelectActive) {
+            int chosenLevel = 0;
+            if (CheckHitKey(KEY_INPUT_1)) chosenLevel = 1;
+            if (CheckHitKey(KEY_INPUT_2)) chosenLevel = 2;
+            if (CheckHitKey(KEY_INPUT_3)) chosenLevel = 3;
+            if (CheckHitKey(KEY_INPUT_4)) chosenLevel = 4;
+            if (CheckHitKey(KEY_INPUT_5)) chosenLevel = 5;
+            if (CheckHitKey(KEY_INPUT_6)) chosenLevel = 6;
+            if (CheckHitKey(KEY_INPUT_7)) chosenLevel = 7;
+            if (CheckHitKey(KEY_INPUT_8)) chosenLevel = 8;
+            if (CheckHitKey(KEY_INPUT_9)) chosenLevel = 9;
+
+            if (chosenLevel >= 1 && chosenLevel <= 9) {
+                sta = (chosenLevel - 1) / 4 + 1;
+                stb = (chosenLevel - 1) % 4 + 1;
+                stc = 0;
+            }
+        }
+
+        // Start at the selected level, or the default World 1-1.
         if (CheckHitKey(KEY_INPUT_RETURN) ||
             CheckHitKey(SDLK_KP_ENTER) ||
             CheckHitKey(KEY_INPUT_Z)) {
+            levelSelectActive = false;
             mainZ = 10;
             zxon = 0;
             maintm = 0;
             nokori = 2;
-            // A fresh title-screen start always begins at World 1-1.
-            sta = 1;
-            stb = 1;
             stc = 0;
             over = 0;
             fast = 0;
