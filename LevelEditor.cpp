@@ -456,6 +456,10 @@ void LevelEditorUpdate()
         paletteOpen = !paletteOpen;
         SetStatus(paletteOpen ? "Tile palette opened." : "Tile palette closed.");
     }
+    if (KeyPressed(SDLK_RETURN) && selectedTileValid) {
+        inspectorOpen = !inspectorOpen;
+        SetStatus(inspectorOpen ? "Block properties opened." : "Block properties closed.");
+    }
     if (KeyPressed(SDLK_l)) {
         linkingMode = !linkingMode;
         SetStatus(linkingMode
@@ -494,7 +498,11 @@ void LevelEditorUpdate()
     }
 
     if (KeyPressed(SDLK_BACKSPACE) && selectedTileValid) {
+        int index = IndexFor(selectedColumn, selectedRow);
         TileAt(selectedColumn, selectedRow) = 0;
+        editorBlockKind[index] = 0;
+        editorBreakOnContact[index] = 0;
+        editorReward[index] = 0;
         selectedTileValid = false;
         SetStatus("Selected tile deleted.");
     }
@@ -573,7 +581,7 @@ void LevelEditorUpdate()
 
     // Hold left mouse and move to paint continuously across the level.
     // Shift+left remains reserved for selecting a tile.
-    if (leftNow && !ShiftDown() && mouseX >= gridX &&
+    if (!inspectorOpen && leftNow && !ShiftDown() && mouseX >= gridX &&
         mouseY >= gridY && mouseY < screen->h - 22) {
         int column = static_cast<int>(cameraColumn +
                        (mouseX - gridX) / cellSize);
@@ -582,12 +590,16 @@ void LevelEditorUpdate()
         if (column >= 0 && column < editorWidth &&
             row >= 0 && row < kEditorRows) {
             TileAt(column, row) = static_cast<unsigned char>(selectedTile);
+            int index = IndexFor(column, row);
+            editorBlockKind[index] = 0;
+            editorBreakOnContact[index] = 0;
+            editorReward[index] = 0;
             selectedTileValid = false;
         }
     }
 
     // Right mouse can also be held and dragged to erase continuously.
-    if (rightNow && mouseX >= gridX && mouseY >= gridY &&
+    if (!inspectorOpen && rightNow && mouseX >= gridX && mouseY >= gridY &&
         mouseY < screen->h - 22) {
         int column = static_cast<int>(cameraColumn +
                        (mouseX - gridX) / cellSize);
@@ -599,6 +611,22 @@ void LevelEditorUpdate()
             if (selectedTileValid && selectedColumn == column &&
                 selectedRow == row)
                 selectedTileValid = false;
+        }
+    }
+
+    if (inspectorOpen && leftPressed && selectedTileValid) {
+        int panelX = screen->w - 224;
+        int panelY = 44;
+        int index = IndexFor(selectedColumn, selectedRow);
+        if (mouseX >= panelX + 8 && mouseX <= panelX + 210) {
+            if (mouseY >= panelY + 34 && mouseY < panelY + 62)
+                editorBlockKind[index] = editorBlockKind[index] ? 0 : 1;
+            else if (mouseY >= panelY + 68 && mouseY < panelY + 96)
+                editorBreakOnContact[index] = editorBreakOnContact[index] ? 0 : 1;
+            else if (mouseY >= panelY + 106 && mouseY < panelY + 134) { editorBlockKind[index] = 1; editorReward[index] = 1; }
+            else if (mouseY >= panelY + 136 && mouseY < panelY + 164) { editorBlockKind[index] = 1; editorReward[index] = 2; }
+            else if (mouseY >= panelY + 166 && mouseY < panelY + 194) { editorBlockKind[index] = 1; editorReward[index] = 3; }
+            else if (mouseY >= panelY + 196 && mouseY < panelY + 224) { editorBlockKind[index] = 1; editorReward[index] = 4; }
         }
     }
 
@@ -675,6 +703,28 @@ void LevelEditorRender()
     if (paletteOpen)
         DrawPalette(-1, -1);
 
+    if (inspectorOpen && selectedTileValid) {
+        int panelX = screen->w - 224;
+        int panelY = 44;
+        int index = IndexFor(selectedColumn, selectedRow);
+        FillBox(panelX, panelY, 220, 250, Rgb(28, 32, 45));
+        rectangleColor(screen, panelX, panelY, panelX + 219, panelY + 249, Rgb(135, 145, 165));
+        DrawFormatString(panelX + 8, panelY + 7, Rgb(255,255,255), "BLOCK PROPERTIES");
+        DrawFormatString(panelX + 8, panelY + 22, Rgb(190,200,215), "Cell %d, %d", selectedColumn, selectedRow);
+        const char* kindText = editorBlockKind[index] ? "Question block: ON" : "Question block: OFF";
+        const char* breakText = editorBreakOnContact[index] ? "Break on contact: ON" : "Break on contact: OFF";
+        FillBox(panelX + 8, panelY + 34, 202, 28, Rgb(55,65,82));
+        DrawString(panelX + 14, panelY + 43, kindText, Rgb(245,245,245));
+        FillBox(panelX + 8, panelY + 68, 202, 28, Rgb(55,65,82));
+        DrawString(panelX + 14, panelY + 77, breakText, Rgb(245,245,245));
+        const char* rewards[4] = {"Bad Red Mushroom (buff)", "Good Red Mushroom (nothing)", "Purple Mushroom (deadly)", "Infinite Purple Mushrooms"};
+        for (int i = 0; i < 4; ++i) {
+            FillBox(panelX + 8, panelY + 106 + i * 30, 202, 27,
+                    editorReward[index] == i + 1 ? Rgb(95,75,110) : Rgb(45,52,68));
+            DrawString(panelX + 13, panelY + 114 + i * 30, rewards[i], Rgb(240,240,245));
+        }
+    }
+
     if (linkingMode) {
         FillBox(screen->w - 154, 34, 150, 24, Rgb(80, 48, 105));
         DrawFormatString(screen->w - 148, 40, Rgb(255, 255, 255),
@@ -686,7 +736,7 @@ void LevelEditorRender()
                    Rgb(245, 220, 125));
     else
         DrawFormatString(6, screen->h - 17, Rgb(220, 225, 235),
-                         "LC place  RC erase  Wheel tile  Arrows camera  Shift+LC select  P test  Ctrl+S save");
+                         "LC paint  RC erase  Wheel tile  Shift+LC select  Enter properties  P test  Ctrl+S save");
 
     if (selectedTileValid) {
         DrawFormatString(6, screen->h - 38, Rgb(255, 240, 100),
@@ -712,6 +762,19 @@ void LevelEditorReturnFromPlaytest()
     selectedTileValid = false;
     SDL_ShowCursor(SDL_ENABLE);
     SetStatus("Returned from test. Your editor changes are still here.");
+}
+
+bool LevelEditorGetCellProperties(int column, int row, int* blockKind,
+                                    int* breakOnContact, int* reward)
+{
+    if (!playtesting || column < 0 || column >= editorWidth ||
+        row < 0 || row >= kEditorRows)
+        return false;
+    int index = IndexFor(column, row);
+    if (blockKind) *blockKind = editorBlockKind[index];
+    if (breakOnContact) *breakOnContact = editorBreakOnContact[index];
+    if (reward) *reward = editorReward[index];
+    return true;
 }
 
 bool LevelEditorIsPlaytesting()
