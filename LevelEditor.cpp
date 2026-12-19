@@ -79,10 +79,18 @@ bool paletteOpen = false;
 bool gridVisible = true;
 bool linkingMode = false;
 bool trapPlacementMode = false;
+int editorLayer = 0;
+bool eraseMode = false;
+int eraseButtonX = 0, eraseButtonY = 40;
+bool eraseButtonDragging = false, eraseButtonMoved = false;
+int eraseDragOffsetX = 0, eraseDragOffsetY = 0;
 int selectedTrapType = 51;
 int linkingEntityIndex = -1;
 const int kEditableTrapTypes[] = {1, 2, 5, 40, 50, 51, 52, 100, 101, 102, 103, 104, 105, 180, 200, 300, 500};
 const int kEditableTrapTypeCount = sizeof(kEditableTrapTypes) / sizeof(kEditableTrapTypes[0]);
+const char* TrapName(int type) { switch(type) {
+case 1:return "V. Pipe End"; case 2:return "V. Pipe Line"; case 5:return "H. Pipe Line"; case 40:return "H. Pipe End"; case 50:return "Fixed V. Pipe End(?)"; case 51:return "Brown Falling Bricks"; case 52:return "Brown Falling Ground"; case 100:return "Shooting Up Fish"; case 101:return "Shooting Down Fish"; case 102:return "Onion Rain"; case 103:return "Laser Shooter"; case 104:return "Crazy Laser Shooter"; case 105:return "Unknown"; case 180:return "Fireball Shooter"; case 200:return "Castle.. Blocks?"; case 300:return "Goal!"; case 500:return "Checkpoint"; default:return "Unknown Trap"; } }
+const char* EditorLayerName() { static const char* names[]={"Tiles","Traps","Enemys","Scenery"}; return names[std::max(0,std::min(3,editorLayer))]; }
 bool inspectorOpen = false;
 bool playtesting = false;
 bool loggerOpen = false;
@@ -612,6 +620,8 @@ void LevelEditorEnter()
     gridVisible = true;
     linkingMode = false;
     trapPlacementMode = false;
+    editorLayer = 0; eraseMode = false; eraseButtonDragging = false; eraseButtonMoved = false;
+    eraseButtonX = 0; eraseButtonY = 40;
     selectedTrapType = 51;
     linkingEntityIndex = -1;
     inspectorOpen = false;
@@ -736,12 +746,10 @@ void LevelEditorUpdate()
             : "Link mode off.");
     }
     if (KeyPressed(SDLK_F6)) {
-        trapPlacementMode = !trapPlacementMode;
-        linkingMode = false;
-        linkingEntityIndex = -1;
-        SetStatus(trapPlacementMode
-            ? "T placement ON: click map to place selected trap marker."
-            : "T placement OFF.");
+        editorLayer = (editorLayer + 1) % 4;
+        trapPlacementMode = editorLayer == 1;
+        linkingMode = false; linkingEntityIndex = -1; eraseMode = false;
+        SetStatus(std::string("Editor layer: ") + EditorLayerName());
     }
     if (KeyPressed(SDLK_COMMA) || KeyPressed(SDLK_PERIOD)) {
         int direction = CheckHitKey(SDLK_PERIOD) ? 1 : -1;
@@ -769,7 +777,7 @@ void LevelEditorUpdate()
     if (minusPressed || keypadMinusPressed)
         zoom = std::max(0.45, zoom - 0.05);
 
-    if (paletteOpen) {
+    if (paletteOpen && editorLayer == 0) {
         int pageCount = (kSupportedTileCount + kPalettePageSize - 1) / kPalettePageSize;
         if (KeyPressed(SDLK_LEFTBRACKET))
             palettePage = (palettePage + pageCount - 1) % pageCount;
@@ -837,7 +845,7 @@ void LevelEditorUpdate()
     if (CheckHitKey(KEY_INPUT_DOWN)) cameraRow += cameraSpeed;
 
     double cellSize = 29.0 * zoom;
-    int gridX = paletteOpen ? 330 : 0;
+    int gridX = (paletteOpen && editorLayer == 0) ? 330 : 0;
     int gridY = 34;
     int viewWidth = std::max(1, screen->w - gridX);
     int viewHeight = std::max(1, screen->h - gridY - 22);
@@ -923,17 +931,12 @@ void LevelEditorUpdate()
                 SetStatus("LINK MODE: click a T marker first, then its blocks.");
             }
             consumedMapClick = true;
-        } else if (trapPlacementMode) {
-            LevelEditorEntity entity;
-            entity.kind = 0;
-            entity.x = mouseColumn * 29 + 14;
-            entity.y = mouseRow * 29 + 14;
-            entity.type = selectedTrapType;
-            entity.width = 29;
-            entity.height = 29;
+        } else if (editorLayer != 0) {
+            LevelEditorEntity entity; entity.kind = editorLayer == 1 ? 0 : editorLayer == 2 ? 1 : 2;
+            entity.x = mouseColumn * 29 + 14; entity.y = mouseRow * 29 + 14;
+            entity.type = editorLayer == 1 ? selectedTrapType : 0; entity.width = 29; entity.height = 29;
             editorEntities.push_back(entity);
-            SetStatus("Placed T" + std::to_string(selectedTrapType) +
-                      ". Hover it to inspect; L links it to blocks.");
+            SetStatus(std::string("Placed ") + (entity.kind == 0 ? "T" : entity.kind == 1 ? "E" : "S") + std::to_string(entity.type));
             consumedMapClick = true;
         }
     }
@@ -955,7 +958,7 @@ void LevelEditorUpdate()
         }
     }
 
-    if (!linkingMode && !trapPlacementMode && !inspectorOpen &&
+    if (!linkingMode && editorLayer == 0 && !inspectorOpen && !eraseMode &&
         leftNow && !ShiftDown() && mouseColumn >= 0 && mouseRow >= 0 &&
         mouseX >= gridX && mouseY >= gridY && mouseY < screen->h - 22) {
         TileAt(mouseColumn, mouseRow) = static_cast<unsigned char>(selectedTiles[0]);
@@ -1010,8 +1013,8 @@ void LevelEditorUpdate()
         }
     }
 
-    if (!deletedTrapMarker && !linkingMode && !trapPlacementMode && !inspectorOpen &&
-        rightPressed && mouseColumn >= 0 && mouseRow >= 0 &&
+    if (!deletedTrapMarker && !linkingMode && !inspectorOpen &&
+        (rightPressed || (eraseMode && leftNow)) && mouseColumn >= 0 && mouseRow >= 0 &&
         mouseX >= gridX && mouseY >= gridY && mouseY < screen->h - 22) {
         TileAt(mouseColumn, mouseRow) = 0;
         int index = IndexFor(mouseColumn, mouseRow);
@@ -1152,9 +1155,7 @@ void LevelEditorRender()
     FillBox(0, 0, screen->w, 32, Rgb(35, 43, 58));
     FillBox(0, screen->h - 22, screen->w, 22, Rgb(35, 43, 58));
 
-    DrawFormatString(7, 8, Rgb(245, 245, 245),
-                     "SYOBON EDITOR 2.0 ALPHA  |  %d x 17  |  Brush %d  |  Zoom %d%%",
-                     editorWidth, selectedTiles[0], static_cast<int>(zoom * 100));
+    DrawFormatString(7, 8, Rgb(245,245,245), "SYOBON EDITOR 2.0 ALPHA | %d x 17 | %s | Zoom %d%%", editorWidth, EditorLayerName(), static_cast<int>(zoom*100));
     DrawFormatString(screen->w - 200, 8, Rgb(205, 215, 230),
                      "Tiles: %d  Entities: %d", TileCount(),
                      static_cast<int>(editorEntities.size()));
@@ -1298,16 +1299,15 @@ void LevelEditorRender()
         rectangleColor(screen, panelX, panelY, panelX + panelWidth - 1,
                        panelY + 93, entityColor);
         DrawString(panelX + 8, panelY + 7, entityKind, entityColor);
-        DrawFormatString(panelX + 8, panelY + 27, Rgb(245, 245, 245),
-                         "Marker: %c%d", entity.kind == 0 ? 'T' :
-                         entity.kind == 1 ? 'E' : 'S', entity.type);
+        if (entity.kind == 0) DrawFormatString(panelX + 8, panelY + 27, Rgb(245,245,245), "T%d: %s", entity.type, TrapName(entity.type));
+        else DrawFormatString(panelX + 8, panelY + 27, Rgb(245,245,245), "Marker: %c%d", entity.kind == 1 ? 'E' : 'S', entity.type);
         DrawFormatString(panelX + 8, panelY + 46, Rgb(210, 220, 235),
                          "Position: %d, %d px", entity.x, entity.y);
         DrawFormatString(panelX + 8, panelY + 65, Rgb(210, 220, 235),
                          "Size: %d x %d px", entity.width, entity.height);
     }
 
-    if (paletteOpen)
+    if (paletteOpen && editorLayer == 0)
         DrawPalette(mouseX, mouseY);
 
     // Player 1's mouse cursor is rendered in the same editor grid as the pads.
@@ -1449,7 +1449,7 @@ void LevelEditorRender()
     } else if (trapPlacementMode) {
         FillBox(screen->w - 255, 34, 251, 24, Rgb(95, 58, 48));
         DrawFormatString(screen->w - 248, 40, Rgb(255, 245, 235),
-                         "PLACE T%d | , / . changes type", selectedTrapType);
+                         "PLACE T%d: %s | , / . changes type", selectedTrapType, TrapName(selectedTrapType));
     }
 
     if (statusFrames > 0 && !statusText.empty())
@@ -1457,8 +1457,12 @@ void LevelEditorRender()
                    Rgb(245, 220, 125));
     else
         DrawFormatString(6, screen->h - 17, Rgb(220, 225, 235),
-                         "Mouse: place/erase | F6: place T | L: link T to blocks | P test | F8 controls");
+                         "Mouse: place/erase | F6: cycle layer | L: link T to blocks | P test | F8 controls");
 
+    if (eraseButtonX == 0) eraseButtonX = screen->w - 88;
+    FillBox(eraseButtonX, eraseButtonY, 80, 24, eraseMode ? Rgb(150,65,65) : Rgb(65,75,95));
+    rectangleColor(screen, eraseButtonX, eraseButtonY, eraseButtonX+79, eraseButtonY+23, Rgb(225,230,240));
+    DrawString(eraseButtonX+9, eraseButtonY+7, eraseMode ? "ERASING" : "ERASE TOOL", Rgb(255,255,255));
     int brushPlayerCount = MultiplayerGetPlayerCount();
     if (brushPlayerCount > kMaximumEditorPlayers)
         brushPlayerCount = kMaximumEditorPlayers;
@@ -1537,7 +1541,7 @@ void LevelEditorRender()
         DrawString(32, 286, "SHARED EDITOR", Rgb(145, 205, 255));
         DrawString(48, 305, "P: test   Ctrl+S: save   Ctrl+O: load   F7: logger",
                    Rgb(205, 215, 230));
-        DrawString(48, 323, "F9: preload original level   G: grid   L: link   Backspace: delete",
+        DrawString(48, 323, "F6: cycle Tiles/Traps/Enemys/Scenery   F9: preload   L: link",
                    Rgb(205, 215, 230));
         int count = MultiplayerGetPlayerCount();
         if (count > kMaximumEditorPlayers) count = kMaximumEditorPlayers;
