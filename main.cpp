@@ -2445,8 +2445,7 @@ if (mtm==250)end();
 
 //おちるブロック
 		    if (stype[t] == 51) {
-			if (multiplayerPlayerIndex == 0
-			    && ma + mnobia > xx[8] + xx[0] + 3000
+			if (ma + mnobia > xx[8] + xx[0] + 3000
 			    && ma < xx[8] + sc[t] - xx[0]
 			    && mb + mnobib > xx[9] + 3000 && sgtype[t] == 0) {
 			    if (sxtype[t] == 0) {
@@ -2454,8 +2453,7 @@ if (mtm==250)end();
 				sr[t] = 0;
 			    }
 			}
-			if (multiplayerPlayerIndex == 0
-			    && ma + mnobia > xx[8] + xx[0] + 1000
+			if (ma + mnobia > xx[8] + xx[0] + 1000
 			    && ma < xx[8] + sc[t] - xx[0]
 			    && mb + mnobib > xx[9] + 3000 && sgtype[t] == 0) {
 			    if ((sxtype[t] == 10)
@@ -2511,8 +2509,7 @@ if (mtm==250)end();
 		    }
 //おちるブロック2
 		    if (stype[t] == 52) {
-			if (multiplayerPlayerIndex == 0
-			    && sgtype[t] == 0
+			if (sgtype[t] == 0
 			    && ma + mnobia > xx[8] + xx[0] + 2000
 			    && ma < xx[8] + sc[t] - xx[0] - 2500
 			    && mb + mnobib > xx[9] - 3000) {
