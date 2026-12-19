@@ -329,8 +329,8 @@ void DrawPalette(int mouseX, int mouseY)
     const int panelY = 40;
     const int buttonWidth = 101;
     const int buttonHeight = 24;
-    FillBox(panelX, panelY, 214, 590, Rgb(28, 32, 45));
-    rectangleColor(screen, panelX, panelY, panelX + 213, panelY + 589,
+    FillBox(panelX, panelY, 320, 410, Rgb(28, 32, 45));
+    rectangleColor(screen, panelX, panelY, panelX + 319, panelY + 409,
                    Rgb(115, 125, 145));
     DrawFormatString(panelX + 8, panelY + 5, Rgb(245, 245, 245),
                      "BRUSH PALETTE");
@@ -355,9 +355,9 @@ void DrawPalette(int mouseX, int mouseY)
 
     for (int tile = 1; tile <= kMaximumTileId; ++tile) {
         int index = tile - 1;
-        int column = index % 2;
-        int row = index / 2;
-        int x = panelX + 6 + column * buttonWidth;
+        int column = index % 3;
+        int row = index / 3;
+        int x = panelX + 6 + column * 104;
         int y = panelY + 42 + row * buttonHeight;
         Uint8 red, green, blue;
         TileColor(tile, red, green, blue);
@@ -377,7 +377,7 @@ void DrawPalette(int mouseX, int mouseY)
         }
     }
 
-    DrawFormatString(panelX + 8, panelY + 570, Rgb(155, 175, 200),
+    DrawFormatString(panelX + 8, panelY + 390, Rgb(155, 175, 200),
                      "20-29 platforms | 30, 40-44 traps");
 }
 
@@ -387,7 +387,7 @@ bool IsPaletteClick(int mouseX, int mouseY, int& clickedTile)
     const int panelY = 40;
     const int buttonWidth = 101;
     const int buttonHeight = 24;
-    for (int tile = 1; tile <= 19; ++tile) {
+    for (int tile = 1; tile <= kMaximumTileId; ++tile) {
         int index = tile - 1;
         int column = index % 2;
         int row = index / 2;
@@ -542,7 +542,7 @@ void LevelEditorUpdate()
     if (CheckHitKey(KEY_INPUT_DOWN)) cameraRow += cameraSpeed;
 
     double cellSize = 29.0 * zoom;
-    int gridX = paletteOpen ? 224 : 0;
+    int gridX = paletteOpen ? 330 : 0;
     int gridY = 34;
     int viewWidth = std::max(1, screen->w - gridX);
     int viewHeight = std::max(1, screen->h - gridY - 22);
@@ -651,7 +651,7 @@ void LevelEditorRender()
                      "Tiles: %d", TileCount());
 
     double cellSize = 29.0 * zoom;
-    int gridX = paletteOpen ? 224 : 0;
+    int gridX = paletteOpen ? 330 : 0;
     int gridY = 34;
     int viewHeight = screen->h - gridY - 22;
     int viewWidth = screen->w - gridX;
