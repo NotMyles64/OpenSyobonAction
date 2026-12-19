@@ -1,9 +1,11 @@
 #include "main.h"
+#include "LevelEditor.h"
 
 // Title-screen level selection state (F1 opens/closes the selector).
 static bool levelSelectActive = false;
 static bool levelSelectF1WasDown = false;
 static bool hardModeActive = false;
+static bool editorKeyWasDown = false;
 
 // プログラムは WinMain から始まります
 //Changed to ansi c++ main()
@@ -22,8 +24,20 @@ int main(int argc, char *argv[])
 
 //ループ
 //for (maint=0;maint<=2;maint++){
-    while (ProcessMessage() == 0 && CheckHitKey(KEY_INPUT_ESCAPE) == 0) {
+    static bool previousEscape = false;
+    while (ProcessMessage() == 0) {
 	UpdateKeys();
+        bool escapeDown = CheckHitKey(KEY_INPUT_ESCAPE) != 0;
+        bool escapePressed = escapeDown && !previousEscape;
+        previousEscape = escapeDown;
+        if (escapePressed) {
+            if (mainZ == 200)
+                LevelEditorExitToTitle();
+            else if (LevelEditorIsPlaytesting())
+                LevelEditorReturnFromPlaytest();
+            else
+                break;
+        }
 	maint = 0;
 	Mainprogram();
 	if (maint == 3)
@@ -58,6 +72,12 @@ void rpaint()
 
 //: Clear screen
     FillScreen();
+
+    if (mainZ == 200) {
+        LevelEditorRender();
+        ScreenFlip();
+        return;
+    }
 
     if (mainZ == 1 && zxon >= 1) {
 
@@ -1141,6 +1161,7 @@ void rpaint()
     else
         DrawFormatString(65, 325, GetColor(0, 0, 0), "F1: Level Select");
     DrawFormatString(45, 350, GetColor(0, 0, 0), "P1: Arrows + Z   F4: Fullscreen   F5: Aspect Ratio");
+    DrawFormatString(45, 372, GetColor(0, 0, 0), "E: Level Editor");
 
     }
     ScreenFlip();
@@ -4462,6 +4483,13 @@ void Mainprogram()
     if (mainZ == 100) {
         MultiplayerHandleTitleInput();
 
+        bool editorKeyDown = CheckHitKey(SDLK_e) != 0;
+        if (editorKeyDown && !editorKeyWasDown) {
+            levelSelectActive = false;
+            LevelEditorEnter();
+        }
+        editorKeyWasDown = editorKeyDown;
+
         // F1 opens/closes the nine-level selector. Number keys choose a level.
         bool f1Down = CheckHitKey(KEY_INPUT_F1) != 0;
         if (f1Down && !levelSelectF1WasDown)
@@ -4509,6 +4537,10 @@ void Mainprogram()
         }
     }
 
+    if (mainZ == 200) {
+        LevelEditorUpdate();
+    }
+
     if (mainZ == 10) {
         // The lives interstitial is a screen-only state. Do not run the
         // gameplay/player simulation while its counter is displayed.
@@ -4520,6 +4552,8 @@ void Mainprogram()
             mainZ = 1;
             zxon = 0;
         }
+    } else if (mainZ == 200) {
+        // The editor owns this frame; gameplay simulation stays paused.
     } else if (mainZ != 1 || tmsgtype != 0) {
         multiplayerPlayerIndex = 0;
         multiplayerWorldUpdatePass = 1;
@@ -5078,7 +5112,19 @@ void stage()
 
     stagep();
 
-    for (tt = 0; tt <= 1000; tt++) {
+    int stageColumnCount = 1001;
+    int customLevelWidth = 0;
+    if (LevelEditorCopyStageData(stagedate, &customLevelWidth)) {
+        stageColumnCount = customLevelWidth;
+        scrollx = (customLevelWidth > 19)
+            ? (customLevelWidth - 19) * 2900 : 0;
+        ma = 5600;
+        mb = 32000;
+        stagecolor = 1;
+        bgmchange(otom[1]);
+    }
+
+    for (tt = 0; tt < stageColumnCount; tt++) {
 	for (t = 0; t <= 16; t++) {
 	    xx[10] = 0;
 	    if (stagedate[t][tt] >= 1 && stagedate[t][tt] <= 255)
