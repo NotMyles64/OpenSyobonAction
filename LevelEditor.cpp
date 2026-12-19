@@ -287,19 +287,19 @@ const char* TileName(int tile)
     static const char* names[45] = {
         "Empty", "Brick", "Coin block", "Used coin block", "Hard block",
         "Ground", "Ground alt.", "Hidden block", "Cloud block", "Coin",
-        "Spike", "Invisible collision 11", "Invisible collision 12",
-        "Invisible collision 13", "Invisible collision 14",
-        "Invisible collision 15", "Spring", "Invisible collision 17",
-        "Invisible collision 18", "Invisible collision 19",
-        "Yellow platform 20", "Yellow platform 21", "Yellow platform 22",
-        "Yellow platform 23", "Yellow platform 24", "Yellow platform 25",
-        "Yellow platform 26", "Yellow platform 27", "Yellow platform 28",
-        "Yellow platform 29", "Checkpoint flag", "Invisible non-solid 31",
-        "Invisible non-solid 32", "Invisible non-solid 33",
-        "Invisible non-solid 34", "Invisible non-solid 35",
-        "Invisible non-solid 36", "Invisible non-solid 37",
-        "Invisible non-solid 38", "Invisible non-solid 39",
-        "Vertical pipe end", "Vertical pipe middle", "Invisible tile 42",
+        "Spike", "Invisible / solid?", "Invisible / solid?",
+        "Invisible / solid?", "Invisible / solid?",
+        "Invisible / solid?", "Spring", "Invisible / solid?",
+        "Invisible / solid?", "Invisible / solid?",
+        "Yellow platform", "Yellow platform", "Yellow platform",
+        "Yellow platform", "Yellow platform", "Yellow platform",
+        "Yellow platform", "Yellow platform", "Yellow platform",
+        "Yellow platform", "Checkpoint flag", "Invisible / no collision",
+        "Invisible / no collision", "Invisible / no collision",
+        "Invisible / no collision", "Invisible / no collision",
+        "Invisible / no collision", "Invisible / no collision",
+        "Invisible / no collision", "Invisible / no collision",
+        "Vertical pipe end", "Vertical pipe middle", "Invisible / unknown",
         "Horizontal pipe end", "Horizontal pipe middle"
     };
     return tile >= 0 && tile <= kMaximumTileId ? names[tile] : "Unknown";
@@ -380,20 +380,17 @@ void DrawPalette(int mouseX, int mouseY)
     static const char* names[45] = {
         "0 Empty", "1 Brick", "2 Coin block", "3 Used block", "4 Hard block",
         "5 Ground", "6 Ground alt.", "7 Hidden block", "8 Cloud block",
-        "9 Coin", "10 Spike", "11 Invisible solid", "12 Invisible solid",
-        "13 Invisible solid", "14 Invisible solid", "15 Invisible solid",
-        "16 Spring", "17 Invisible solid", "18 Invisible solid",
-        "19 Invisible solid", "20 Yellow platform", "21 Yellow platform",
-        "22 Yellow platform", "23 Yellow platform", "24 Yellow platform",
-        "25 Yellow platform", "26 Yellow platform", "27 Yellow platform",
-        "28 Yellow platform", "29 Yellow platform", "30 Checkpoint flag",
-        "31 Invisible non-solid", "32 Invisible non-solid",
-        "33 Invisible non-solid", "34 Invisible non-solid",
-        "35 Invisible non-solid", "36 Invisible non-solid",
-        "37 Invisible non-solid", "38 Invisible non-solid",
-        "39 Invisible non-solid", "40 Vertical pipe end",
-        "41 Vertical pipe middle", "42 Invisible tile",
-        "43 Horizontal pipe end", "44 Horizontal pipe middle"
+        "9 Coin", "10 Spike", "11 Invisible?", "12 Invisible?",
+        "13 Invisible?", "14 Invisible?", "15 Invisible?",
+        "16 Spring", "17 Invisible?", "18 Invisible?",
+        "19 Invisible?", "20 Yellow plat.", "21 Yellow plat.",
+        "22 Yellow plat.", "23 Yellow plat.", "24 Yellow plat.",
+        "25 Yellow plat.", "26 Yellow plat.", "27 Yellow plat.",
+        "28 Yellow plat.", "29 Yellow plat.", "30 Checkpoint",
+        "31 Invisible", "32 Invisible", "33 Invisible", "34 Invisible",
+        "35 Invisible", "36 Invisible", "37 Invisible", "38 Invisible",
+        "39 Invisible", "40 Vert. pipe end", "41 Vert. pipe mid",
+        "42 Invisible?", "43 Horiz. pipe end", "44 Horiz. pipe mid"
     };
 
     for (int tile = 1; tile <= kMaximumTileId; ++tile) {
@@ -710,9 +707,8 @@ void LevelEditorRender()
     FillBox(0, screen->h - 22, screen->w, 22, Rgb(35, 43, 58));
 
     DrawFormatString(7, 8, Rgb(245, 245, 245),
-                     "LEVEL EDITOR | %d x 17 | Brush %d: %s | %d%%",
-                     editorWidth, selectedTile, TileName(selectedTile),
-                     static_cast<int>(zoom * 100));
+                     "LEVEL EDITOR  |  %d x 17  |  Brush %d  |  Zoom %d%%",
+                     editorWidth, selectedTile, static_cast<int>(zoom * 100));
     DrawFormatString(screen->w - 108, 8, Rgb(205, 215, 230),
                      "Tiles: %d", TileCount());
 
@@ -843,7 +839,7 @@ void LevelEditorRender()
                    Rgb(245, 220, 125));
     else
         DrawFormatString(6, screen->h - 17, Rgb(220, 225, 235),
-                         "LMB place  RMB erase  Wheel brush  Shift+LMB select  P test  Ctrl+S save  F7 logger");
+                         "LMB place  |  RMB erase  |  Wheel brush  |  P test  |  F7 logger");
 
     if (selectedTileValid) {
         DrawFormatString(6, screen->h - 38, Rgb(255, 240, 100),
