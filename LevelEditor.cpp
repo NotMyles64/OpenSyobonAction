@@ -995,7 +995,7 @@ void LevelEditorRender()
     FillBox(0, screen->h - 22, screen->w, 22, Rgb(35, 43, 58));
 
     DrawFormatString(7, 8, Rgb(245, 245, 245),
-                     "LEVEL EDITOR  |  %d x 17  |  Brush %d  |  Zoom %d%%",
+                     "SYOBON EDITOR 2.0 ALPHA  |  %d x 17  |  Brush %d  |  Zoom %d%%",
                      editorWidth, selectedTiles[0], static_cast<int>(zoom * 100));
     DrawFormatString(screen->w - 200, 8, Rgb(205, 215, 230),
                      "Tiles: %d  Entities: %d", TileCount(),
@@ -1070,6 +1070,8 @@ void LevelEditorRender()
         }
     }
 
+    int hoveredEntityIndex = -1;
+    int hoveredEntityDistance = 1000000;
     if (entityLayerVisible) {
         for (size_t i = 0; i < editorEntities.size(); ++i) {
             const LevelEditorEntity& entity = editorEntities[i];
@@ -1092,7 +1094,42 @@ void LevelEditorRender()
             DrawFormatString(x + markerSize / 2 + 2, y - 7, color,
                              "%c%d", entity.kind == 0 ? 'T' :
                              entity.kind == 1 ? 'E' : 'S', entity.type);
+
+            int dx = mouseX - x;
+            int dy = mouseY - y;
+            int distance = dx * dx + dy * dy;
+            int hitRadius = std::max(10, markerSize + 4);
+            if (distance <= hitRadius * hitRadius &&
+                distance < hoveredEntityDistance) {
+                hoveredEntityIndex = static_cast<int>(i);
+                hoveredEntityDistance = distance;
+            }
         }
+    }
+
+    if (hoveredEntityIndex >= 0) {
+        const LevelEditorEntity& entity = editorEntities[hoveredEntityIndex];
+        const char* entityKind = entity.kind == 0 ? "TRAP MARKER" :
+                                 entity.kind == 1 ? "ENEMY MARKER" : "SCENERY";
+        const Uint32 entityColor = entity.kind == 0 ? Rgb(255, 125, 125) :
+                                   entity.kind == 1 ? Rgb(255, 215, 105) :
+                                                      Rgb(120, 205, 255);
+        const int panelWidth = 206;
+        const int panelX = std::max(5, std::min(mouseX + 16,
+                                               screen->w - panelWidth - 5));
+        const int panelY = std::max(38, std::min(mouseY + 12,
+                                                 screen->h - 104));
+        FillBox(panelX, panelY, panelWidth, 94, Rgb(25, 31, 43));
+        rectangleColor(screen, panelX, panelY, panelX + panelWidth - 1,
+                       panelY + 93, entityColor);
+        DrawString(panelX + 8, panelY + 7, entityKind, entityColor);
+        DrawFormatString(panelX + 8, panelY + 27, Rgb(245, 245, 245),
+                         "Marker: %c%d", entity.kind == 0 ? 'T' :
+                         entity.kind == 1 ? 'E' : 'S', entity.type);
+        DrawFormatString(panelX + 8, panelY + 46, Rgb(210, 220, 235),
+                         "Position: %d, %d px", entity.x, entity.y);
+        DrawFormatString(panelX + 8, panelY + 65, Rgb(210, 220, 235),
+                         "Size: %d x %d px", entity.width, entity.height);
     }
 
     if (paletteOpen)
