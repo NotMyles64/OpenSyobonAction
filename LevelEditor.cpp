@@ -210,13 +210,14 @@ void ResizeLevel(int newWidth)
     std::vector<unsigned char> resizedReward(newWidth * kEditorRows, 0);
     int copyWidth = std::min(editorWidth, newWidth);
     for (int row = 0; row < kEditorRows; ++row) {
-        for (int column = 0; column < copyWidth; ++column)
+        for (int column = 0; column < copyWidth; ++column) {
             int oldIndex = IndexFor(column, row);
             int newIndex = row * newWidth + column;
             resized[newIndex] = editorTiles[oldIndex];
             resizedKind[newIndex] = editorBlockKind[oldIndex];
             resizedBreak[newIndex] = editorBreakOnContact[oldIndex];
             resizedReward[newIndex] = editorReward[oldIndex];
+        }
     }
     editorTiles.swap(resized);
     editorBlockKind.swap(resizedKind);
@@ -444,7 +445,6 @@ void LevelEditorUpdate()
     bool leftNow = (mouseButtons & SDL_BUTTON(1)) != 0;
     bool rightNow = (mouseButtons & SDL_BUTTON(3)) != 0;
     bool leftPressed = leftNow && !previousLeftMouse;
-    bool rightPressed = rightNow && !previousRightMouse;
     previousLeftMouse = leftNow;
     previousRightMouse = rightNow;
 
