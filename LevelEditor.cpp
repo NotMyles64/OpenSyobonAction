@@ -567,7 +567,7 @@ void LevelEditorRender()
                      "Tiles: %d", TileCount());
 
     double cellSize = 29.0 * zoom;
-    int gridX = paletteOpen ? 145 : 0;
+    int gridX = paletteOpen ? 224 : 0;
     int gridY = 34;
     int viewHeight = screen->h - gridY - 22;
     int viewWidth = screen->w - gridX;
