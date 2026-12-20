@@ -26,6 +26,7 @@ void MultiplayerLoadPlayer(int player);
 void MultiplayerSavePlayer(int player);
 bool MultiplayerShouldUpdateWorld();
 int MultiplayerGetPlayerCount();
+void MultiplayerRefreshControllers();
 SDL_Joystick* MultiplayerGetController(int player);
 void MultiplayerSetPlayerCount(int count);
 void MultiplayerHandleTitleInput();
