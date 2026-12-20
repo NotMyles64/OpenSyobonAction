@@ -16,6 +16,7 @@ struct LevelEditorEntity {
 
 void LevelEditorSetOriginalEntities(const LevelEditorEntity* entities, int count);
 int LevelEditorCopyTrapEntities(LevelEditorEntity* target, int maxCount);
+int LevelEditorCopyEnemyEntities(LevelEditorEntity* target, int maxCount);
 void LevelEditorEnter();
 void LevelEditorUpdate();
 void LevelEditorRender();
