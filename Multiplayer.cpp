@@ -177,9 +177,8 @@ void MultiplayerSetPlayerCount(int count)
 
 void MultiplayerHandleTitleInput()
 {
-    // Controller count is detected automatically when the title screen opens.
-    // F2 is no longer needed to choose the number of players.
-    MultiplayerInitialize();
+    // Keep the title-screen player list in sync with controller hot-plugging.
+    MultiplayerRefreshControllers();
 }
 
 bool MultiplayerAllPlayersDead()
