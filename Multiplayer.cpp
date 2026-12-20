@@ -10,6 +10,7 @@ extern int mmutekitm, mmutekion, mztm, mztype;
 extern int actaon[7];
 extern int mmsgtm, mmsgtype;
 extern int fx, fy, fzx, fxmax;
+extern SDL_Joystick* joystick;
 
 MultiplayerPlayerState multiplayerPlayerStates[MULTIPLAYER_MAX_PLAYERS];
 int multiplayerPlayerCount = 1;
@@ -21,6 +22,7 @@ static bool multiplayerInputInitialized = false;
 static bool multiplayerF2WasDown = false;
 static bool sharedCameraInitialized = false;
 static int sharedCameraX = 0;
+static int controllerRefreshFrames = 0;
 
 void MultiplayerInitialize()
 {
@@ -105,8 +107,48 @@ bool MultiplayerShouldUpdateWorld()
     return multiplayerWorldUpdatePass != 0;
 }
 
+void MultiplayerRefreshControllers()
+{
+    MultiplayerInitialize();
+
+    // SDL 1.2 does not provide joystick-added/removed events. Re-enumerate
+    // the joystick subsystem periodically so unplugged and reconnected pads
+    // are reflected in the player list.
+    if (++controllerRefreshFrames < 30)
+        return;
+    controllerRefreshFrames = 0;
+
+    for (int i = 0; i < MULTIPLAYER_MAX_PLAYERS; ++i) {
+        SDL_Joystick* pad = multiplayerControllers[i];
+        if (pad) {
+            if (pad == joystick)
+                joystick = 0;
+            SDL_JoystickClose(pad);
+            multiplayerControllers[i] = 0;
+        }
+    }
+
+    SDL_QuitSubSystem(SDL_INIT_JOYSTICK);
+    if (SDL_InitSubSystem(SDL_INIT_JOYSTICK) < 0)
+        return;
+
+    int joystickCount = SDL_NumJoysticks();
+    int detectedPlayers = joystickCount + 1;
+    if (detectedPlayers > MULTIPLAYER_MAX_PLAYERS)
+        detectedPlayers = MULTIPLAYER_MAX_PLAYERS;
+
+    for (int i = 0; i < detectedPlayers - 1; ++i) {
+        multiplayerControllers[i] = SDL_JoystickOpen(i);
+        if (i == 0)
+            joystick = multiplayerControllers[i];
+    }
+
+    MultiplayerSetPlayerCount(detectedPlayers);
+}
+
 int MultiplayerGetPlayerCount()
 {
+    MultiplayerRefreshControllers();
     return multiplayerPlayerCount;
 }
 
@@ -124,10 +166,13 @@ void MultiplayerSetPlayerCount(int count)
 {
     if (count < 1) count = 1;
     if (count > MULTIPLAYER_MAX_PLAYERS) count = MULTIPLAYER_MAX_PLAYERS;
-    if (count != multiplayerPlayerCount) {
-        multiplayerPlayerCount = count;
-        MultiplayerResetPlayerStates();
+    if (count > multiplayerPlayerCount) {
+        // A returning controller rejoins with a fresh copy of Player 1's
+        // current state instead of resetting every active player's progress.
+        for (int i = multiplayerPlayerCount; i < count; ++i)
+            multiplayerPlayerStates[i] = multiplayerPlayerStates[0];
     }
+    multiplayerPlayerCount = count;
 }
 
 void MultiplayerHandleTitleInput()
