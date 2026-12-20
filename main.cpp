@@ -1869,8 +1869,8 @@ if (mtm==250)end();
 	    xx[9] = tb[t] - fy;
         if (floorIsLavaActive && ttype[t] == 5 &&
             ma + mnobia > xx[8] && ma < xx[8] + 3000 &&
-            mb + mnobib > xx[9] && mb < xx[9] + 3000 && mhp > 0) {
-            mhp = 0;
+            mb + mnobib > xx[9] && mb < xx[9] + 3000 && mhp >= 1) {
+            mhp -= 1;
         }	//xx[15]=0;
 	    if (ta[t] - fx + xx[1] >= -10 - xx[3]
 		&& ta[t] - fx <= fxmax + 12000 + xx[3]) {
