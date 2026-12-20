@@ -3983,6 +3983,12 @@ break;
 		}		//abrocktm[t]>0
 		} // end shared enemy AI update
 
+// Player-specific contact checks must rebuild the enemy's screen-space
+		// position on every player's pass. The shared AI pass is skipped for
+		// P2+, so relying on xx[8]/xx[9] from that pass uses stale coordinates.
+		xx[8] = aa[t] - fx;
+		xx[9] = ab[t] - fy;
+
 //プレイヤーからの判定
 		xx[0] = 250;
 		xx[1] = 1600;
