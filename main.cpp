@@ -2253,8 +2253,9 @@ if (mtm==250)end();
 			    ot(oto[8]);
 			    ttype[t] = 3;
 			    abrocktm[aco] = 16;
-			    ayobi(ta[t], tb[t], 0, 0, 0, 100,
-                                  txtype[t] == 5 ? 1 : (redMushroomChaos ? 0 : 1));
+			    // This marker is the bad-mushroom spawner in every mode.
+			    // The real Syobon bad red mushroom is atype 100, subtype 1.
+			    ayobi(ta[t], tb[t], 0, 0, 0, 100, 1);
 			}
 		    }		//103
 
