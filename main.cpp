@@ -1867,9 +1867,11 @@ if (mtm==250)end();
 	    xx[3] = 3000;	//xx[2]=1000
 	    xx[8] = ta[t] - fx;
 	    xx[9] = tb[t] - fy;
-        if (floorIsLavaActive && ttype[t] == 5 &&
-            ma + mnobia > xx[8] && ma < xx[8] + 3000 &&
-            mb + mnobib > xx[9] && mb < xx[9] + 3000 && mhp >= 1) {
+        // Lava only needs checks for ground tiles horizontally adjacent to the player.
+        // Use world coordinates so camera scrolling does not affect the hazard test.
+        if (floorIsLavaActive && mhp >= 1 && ttype[t] == 5 &&
+            ta[t] < ma + mnobia && ta[t] + 3000 > ma &&
+            tb[t] < mb + mnobib && tb[t] + 3000 > mb) {
             mhp -= 1;
         }	//xx[15]=0;
 	    if (ta[t] - fx + xx[1] >= -10 - xx[3]
@@ -5248,6 +5250,24 @@ void stage()
             for (int column = 0; column < stageColumnCount; ++column)
                 if (stagedate[row][column] == 7)
                     stagedate[row][column] = 3;
+
+        // Make all ground tiles beyond the goal safe, so the castle approach is traversable.
+        int goalColumn = -1;
+        for (int row = 0; row < 17; ++row) {
+            for (int column = 0; column < stageColumnCount; ++column) {
+                if (stagedate[row][column] == 99) {
+                    goalColumn = column;
+                    break;
+                }
+            }
+            if (goalColumn >= 0) break;
+        }
+        if (goalColumn >= 0) {
+            for (int row = 0; row < 17; ++row)
+                for (int column = goalColumn + 1; column < stageColumnCount; ++column)
+                    if (stagedate[row][column] == 5)
+                        stagedate[row][column] = 1;
+        }
 
         // Small safe brick footholds break up otherwise impossible lava gaps.
         int groundRow = -1, bestGroundCount = 0;
