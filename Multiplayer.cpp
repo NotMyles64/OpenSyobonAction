@@ -148,7 +148,10 @@ void MultiplayerRefreshControllers()
 
 int MultiplayerGetPlayerCount()
 {
-    MultiplayerRefreshControllers();
+    // Do not re-enumerate SDL joysticks here: this getter is called many
+    // times per frame throughout gameplay. Refreshing from it repeatedly
+    // caused SDL_QuitSubSystem/SDL_InitSubSystem to run during active play.
+    MultiplayerInitialize();
     return multiplayerPlayerCount;
 }
 
