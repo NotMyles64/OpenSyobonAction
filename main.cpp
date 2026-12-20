@@ -4102,9 +4102,11 @@ break;
 		xx[15] = -500;
 
 //プレイヤーに触れた時
-		// P2+ fire collision uses absolute world coordinates, independent of
-		// legacy xx[] scratch values shared with enemy AI.
-		if (multiplayerPlayerIndex > 0 && (atype[t] == 9 || atype[t] == 10)
+		// P2+ fire hazards use absolute world coordinates, independent of
+		// legacy xx[] scratch values shared with enemy AI. Type 4 is the
+		// fire-ball-line hazard; types 9 and 10 are the other fire hazards.
+		if (multiplayerPlayerIndex > 0
+		    && (atype[t] == 4 || atype[t] == 9 || atype[t] == 10)
 		    && anotm[t] <= 0 && abrocktm[t] <= 0
 		    && mmutekitm <= 0 && mmutekion != 1 && mtype != 200 && mhp >= 1) {
 		    int playerWorldLeft = ma + fx;
@@ -4130,7 +4132,7 @@ break;
 		    && mb < xx[9] + anobib[t] + xx[15]
 		    && mb + mnobib > xx[9] + anobib[t] - xx[0] + xx[16]
 		    && anotm[t] <= 0 && abrocktm[t] <= 0
-		    && !(multiplayerPlayerIndex > 0 && (atype[t] == 9 || atype[t] == 10))
+		    && !(multiplayerPlayerIndex > 0 && (atype[t] == 4 || atype[t] == 9 || atype[t] == 10))
 		    ) {
 		    if (mmutekion == 1) {
 			aa[t] = -9000000;
