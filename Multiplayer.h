@@ -12,8 +12,6 @@ struct MultiplayerPlayerState {
     int mmutekitm, mmutekion, mztm, mztype;
     int actaon[7];
     int mmsgtm, mmsgtype;
-    int mushroomGrowth;
-    int mushroomBurstTriggered;
 };
 
 extern MultiplayerPlayerState multiplayerPlayerStates[MULTIPLAYER_MAX_PLAYERS];
