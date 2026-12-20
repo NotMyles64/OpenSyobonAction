@@ -1867,8 +1867,9 @@ if (mtm==250)end();
         bool lavaSafeNearScenery = false;
         if (floorIsLavaActive) {
             const long long safeRadius = 4LL * 2900;
-            const long long playerCenterX = ma + mnobia / 2;
-            const long long playerCenterY = mb + mnobib / 2;
+            // Player coordinates are camera-relative; scenery cache uses world coordinates.
+            const long long playerCenterX = ma + fx + mnobia / 2;
+            const long long playerCenterY = mb + fy + mnobib / 2;
             for (int scenery = 0; scenery < floorLavaSceneryCount; ++scenery) {
                 // Background decoration sprites are drawn at 160x160 pixels.
                 long long left = floorLavaSceneryX[scenery];
@@ -1895,9 +1896,9 @@ if (mtm==250)end();
 	    xx[9] = tb[t] - fy;
         // Ground is deadly only when outside every scenery safe circle.
         if (floorIsLavaActive && !lavaSafeNearScenery && mhp >= 1 &&
-            ttype[t] == 5 && ta[t] < ma + mnobia &&
-            ta[t] + 3000 > ma && tb[t] < mb + mnobib &&
-            tb[t] + 3000 > mb) {
+            ttype[t] == 5 && ta[t] < ma + fx + mnobia &&
+            ta[t] + 3000 > ma + fx && tb[t] < mb + fy + mnobib &&
+            tb[t] + 3000 > mb + fy) {
             mhp -= 1;
         }	//xx[15]=0;
 	    if (ta[t] - fx + xx[1] >= -10 - xx[3]
