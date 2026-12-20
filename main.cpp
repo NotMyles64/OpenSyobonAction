@@ -4870,7 +4870,8 @@ void deinit()
 	TTF_CloseFont(font[i]);
 
 //Joystick
-    SDL_JoystickClose(joystick);
+    if (joystick)
+        SDL_JoystickClose(joystick);
 
 //Close libraries
     IMG_Quit();
