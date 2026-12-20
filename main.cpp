@@ -318,6 +318,15 @@ void rpaint()
 		if (atype[t] >= 100 && amuki[t] == 1)
 		    mirror = 0;
 
+// Render powered E2 at its enlarged 3x world size.
+		if (atype[t] == 2 && ahp[t] == 1) {
+		    int normalW = anx[2] / 100, normalH = any[2] / 100;
+		    int drawW = anobia[t] / 100, drawH = anobib[t] / 100;
+		    DrawExtendGraphZ(xx[0] / 100 - (drawW - normalW) / 2,
+		                     xx[1] / 100 - (drawH - normalH),
+		                     drawW, drawH, grap[2][3], amuki[t] == 0);
+		    xx[16] = 1;
+		}
 //メイン
 		if (atype[t] < 200 && xx[16] == 0
 		    && atype[t] != 6 && atype[t] != 79
@@ -3935,6 +3944,21 @@ break;
 //行動
 		aa[t] += aacta[t];	//ab[t]+=aactb[t];
 
+		// Moving powered E2 shells bulldoze every overlapping map tile and enemy.
+		if (atype[t] == 2 && ahp[t] == 1 && axtype[t] >= 1) {
+		    int shellLeft = aa[t], shellRight = aa[t] + anobia[t];
+		    int shellTop = ab[t], shellBottom = ab[t] + anobib[t];
+		    for (tt = 0; tt < tmax; tt++) {
+		        if (ta[tt] >= -20000 && shellRight > ta[tt] && shellLeft < ta[tt] + 3000 &&
+		            shellBottom > tb[tt] && shellTop < tb[tt] + 3000) ta[tt] = -8000000;
+		    }
+		    for (tt = 0; tt < amax; tt++) {
+		        if (tt != t && aa[tt] > -800000 && shellRight > aa[tt] &&
+		            shellLeft < aa[tt] + anobia[tt] && shellBottom > ab[tt] &&
+		            shellTop < ab[tt] + anobib[tt]) aa[tt] = -9000000;
+		    }
+		}
+
 		if ((azimentype[t] >= 1 || azimentype[t] == -1)
 		    && abrocktm[t] <= 0) {
 //if (atype[t]==4)end();
@@ -4027,6 +4051,13 @@ break;
 			    atype[t] = 2;
 			    anobib[t] = 3000;
 			    axtype[t] = 0;
+			    if (ahp[t] == 1) {
+			        anobia[t] = anx[2] * 3;
+			        anobib[t] = any[2] * 3;
+			    } else {
+			        anobia[t] = anx[2];
+			        anobib[t] = any[2];
+			    }
 			}
 //こうら
 			else if (atype[t] == 2 && md >= 0) {
@@ -4284,6 +4315,18 @@ break;
 //else if (mmutekitm>=0 && mmutekitm<=2){mmutekitm+=1;}
 //アイテム
 		    if (atype[t] >= 100 && atype[t] <= 199) {
+			// Bad red mushroom powers up a nearby regular turtle (E1).
+			if (atype[t] == 100 && axtype[t] == 1) {
+			    for (tt = 0; tt < amax; tt++) {
+			        if (atype[tt] == 1 && aa[tt] + anobia[tt] > aa[t] &&
+			            aa[tt] < aa[t] + anobia[t] && ab[tt] + anobib[tt] > ab[t] &&
+			            ab[tt] < ab[t] + anobib[t]) {
+			            ahp[tt] = 1;
+			            aa[t] = -9000000;
+			            break;
+			        }
+			    }
+			}
 
 			// The original game's special red mushroom is subtype 2.
 			// Mushroom Chaos spawns subtype 0, so route that pickup through
@@ -11110,6 +11153,7 @@ void ayobi(int xa, int xb, int xc, int xd, int xnotm, int xtype,
 
 	    anobia[aco] = anx[atype[aco]];
 	    anobib[aco] = any[atype[aco]];
+	    ahp[aco] = 0;
 
 //大砲音
 	    if (xtype == 7 && CheckSoundMem(oto[10]) == 0) {
