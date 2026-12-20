@@ -10,6 +10,7 @@ static bool editorBreakOnContact[tmax] = { false };
 static bool levelSelectActive = false;
 static bool levelSelectF1WasDown = false;
 static bool hardModeActive = false;
+static bool floorIsLavaActive = false;
 static bool editorKeyWasDown = false;
 
 // プログラムは WinMain から始まります
@@ -1241,9 +1242,13 @@ static void MainprogramPlayerPass()
 //チーターマン　入れ
 	    bgmchange(otom[1]);
 
-	    stagecls();
-
 	    stage();
+            if (floorIsLavaActive) {
+                // Spawn at the opening pipe area of 1-1.
+                ma = 20 * 29 * 100 + 1000;
+                mb = 9 * 29 * 100 - mnobib;
+                mc = 0; md = 0; mmuki = 1;
+            }
 
 //ランダムにさせる
 	    if (over == 1) {
@@ -1860,7 +1865,12 @@ if (mtm==250)end();
 	    xx[2] = 1000;
 	    xx[3] = 3000;	//xx[2]=1000
 	    xx[8] = ta[t] - fx;
-	    xx[9] = tb[t] - fy;	//xx[15]=0;
+	    xx[9] = tb[t] - fy;
+        if (floorIsLavaActive && ttype[t] == 5 &&
+            ma + mnobia > xx[8] && ma < xx[8] + 3000 &&
+            mb + mnobib > xx[9] && mb < xx[9] + 3000 && mhp > 0) {
+            mhp = 0;
+        }	//xx[15]=0;
 	    if (ta[t] - fx + xx[1] >= -10 - xx[3]
 		&& ta[t] - fx <= fxmax + 12000 + xx[3]) {
 		if (mtype != 200 && mtype != 1 && mtype != 2) {
@@ -2792,9 +2802,21 @@ if (mtm==250)end();
 				sa[t] = -80000000;
 				md = 0;
 				Mix_HaltMusic();
-				mtype = 302;
-				mtm = 0;
-				ot(oto[16]);
+				if (floorIsLavaActive) {
+				    stb++;
+				    if (stb > 4) { sta++; stb = 1; }
+				    stc = 0;
+				    zxon = 0;
+				    tyuukan = 0;
+				    mainZ = 10;
+				    maintm = 0;
+				    ma = 5600;
+				    mb = 32000;
+				} else {
+				    mtype = 302;
+				    mtm = 0;
+				    ot(oto[16]);
+				}
 			    }
 
 			    if (sxtype[t] != 3
@@ -4593,9 +4615,17 @@ void Mainprogram()
         bool shiftDown = CheckHitKey(SDLK_LSHIFT) ||
                          CheckHitKey(SDLK_RSHIFT);
         bool randomModeDown = CheckHitKey(SDLK_0) != 0;
+        bool lavaKeyDown = CheckHitKey(SDLK_l) != 0;
         bool startWithEnter = enterDown || CheckHitKey(KEY_INPUT_Z);
         if (mainZ == 100 && startWithEnter) {
-            hardModeActive = enterDown && shiftDown;
+            floorIsLavaActive = enterDown && lavaKeyDown;
+            if (floorIsLavaActive) {
+                sta = 1; stb = 1; stc = 0;
+                over = 0;
+                hardModeActive = false;
+            } else {
+                hardModeActive = enterDown && shiftDown;
+            }
             levelSelectActive = false;
             mainZ = 10;
             zxon = 0;
@@ -5210,6 +5240,26 @@ void stage()
         bgmchange(otom[1]);
     } else {
         stagep();
+    }
+
+    if (floorIsLavaActive && !loadingCustomLevel) {
+        for (int row = 0; row < 17; ++row)
+            for (int column = 0; column < stageColumnCount; ++column)
+                if (stagedate[row][column] == 7)
+                    stagedate[row][column] = 3;
+
+        // Small safe brick footholds break up otherwise impossible lava gaps.
+        int groundRow = -1, bestGroundCount = 0;
+        for (int row = 8; row < 17; ++row) {
+            int count = 0;
+            for (int column = 0; column < stageColumnCount; ++column)
+                if (stagedate[row][column] == 5) ++count;
+            if (count > bestGroundCount) { bestGroundCount = count; groundRow = row; }
+        }
+        if (groundRow >= 0)
+            for (int column = 8; column < stageColumnCount - 2; column += 9)
+                if (stagedate[groundRow][column] == 5)
+                    stagedate[groundRow][column] = 1;
     }
 
     for (tt = 0; tt < stageColumnCount; tt++) {
