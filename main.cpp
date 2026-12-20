@@ -1242,8 +1242,9 @@ static void MainprogramPlayerPass()
 //チーターマン　入れ
 	    bgmchange(otom[1]);
 
+	    stagecls();
 	    stage();
-            if (floorIsLavaActive) {
+            if (floorIsLavaActive && sta == 1 && stb == 1) {
                 // Spawn at the opening pipe area of 1-1.
                 ma = 20 * 29 * 100 + 1000;
                 mb = 9 * 29 * 100 - mnobib;
