@@ -1867,11 +1867,34 @@ if (mtm==250)end();
 	    xx[3] = 3000;	//xx[2]=1000
 	    xx[8] = ta[t] - fx;
 	    xx[9] = tb[t] - fy;
-        // Lava only needs checks for ground tiles horizontally adjacent to the player.
-        // Use world coordinates so camera scrolling does not affect the hazard test.
-        if (floorIsLavaActive && mhp >= 1 && ttype[t] == 5 &&
-            ta[t] < ma + mnobia && ta[t] + 3000 > ma &&
-            tb[t] < mb + mnobib && tb[t] + 3000 > mb) {
+        // Scenery tiles (stage IDs 20-29) create circular safe zones.
+        // The radius is four 29-pixel tiles, measured to the scenery tile's
+        // nearest edge so standing beside a large background tile is safe.
+        bool lavaSafeNearScenery = false;
+        if (floorIsLavaActive) {
+            const long long safeRadius = 4LL * 2900;
+            const long long playerCenterX = ma + mnobia / 2;
+            const long long playerCenterY = mb + mnobib / 2;
+            for (int scenery = 0; scenery < srco; ++scenery) {
+                long long left = sra[scenery], top = srb[scenery];
+                long long right = left + 3000, bottom = top + 3000;
+                long long nearestX = playerCenterX < left ? left :
+                    (playerCenterX > right ? right : playerCenterX);
+                long long nearestY = playerCenterY < top ? top :
+                    (playerCenterY > bottom ? bottom : playerCenterY);
+                long long dx = playerCenterX - nearestX;
+                long long dy = playerCenterY - nearestY;
+                if (dx * dx + dy * dy <= safeRadius * safeRadius) {
+                    lavaSafeNearScenery = true;
+                    break;
+                }
+            }
+        }
+        // Ground is deadly only when outside every scenery safe circle.
+        if (floorIsLavaActive && !lavaSafeNearScenery && mhp >= 1 &&
+            ttype[t] == 5 && ta[t] < ma + mnobia &&
+            ta[t] + 3000 > ma && tb[t] < mb + mnobib &&
+            tb[t] + 3000 > mb) {
             mhp -= 1;
         }	//xx[15]=0;
 	    if (ta[t] - fx + xx[1] >= -10 - xx[3]
@@ -5251,40 +5274,43 @@ void stage()
                 if (stagedate[row][column] == 7)
                     stagedate[row][column] = 3;
 
-        // Make all ground tiles beyond the goal safe, so the castle approach is traversable.
-        int goalColumn = -1;
-        for (int row = 0; row < 17; ++row) {
-            for (int column = 0; column < stageColumnCount; ++column) {
-                if (stagedate[row][column] == 99) {
-                    goalColumn = column;
-                    break;
+        // Generated helper bricks are only allowed in World 1-2 and World 1-4.
+        if (sta == 1 && (stb == 2 || stb == 4)) {
+            // Keep the castle approach safe in these two assisted stages.
+            int goalColumn = -1;
+            for (int row = 0; row < 17; ++row) {
+                for (int column = 0; column < stageColumnCount; ++column) {
+                    if (stagedate[row][column] == 99) {
+                        goalColumn = column;
+                        break;
+                    }
                 }
+                if (goalColumn >= 0) break;
             }
-            if (goalColumn >= 0) break;
-        }
-        if (goalColumn >= 0) {
-            for (int row = 0; row < 17; ++row)
-                for (int column = goalColumn + 1; column < stageColumnCount; ++column)
-                    if (stagedate[row][column] == 5)
-                        stagedate[row][column] = 1;
-        }
+            if (goalColumn >= 0) {
+                for (int row = 0; row < 17; ++row)
+                    for (int column = goalColumn + 1; column < stageColumnCount; ++column)
+                        if (stagedate[row][column] == 5)
+                            stagedate[row][column] = 1;
+            }
 
-        // Small safe brick footholds break up otherwise impossible lava gaps.
-        int groundRow = -1, bestGroundCount = 0;
-        for (int row = 8; row < 17; ++row) {
-            int count = 0;
-            for (int column = 0; column < stageColumnCount; ++column)
-                if (stagedate[row][column] == 5) ++count;
-            if (count > bestGroundCount) { bestGroundCount = count; groundRow = row; }
-        }
-        if (groundRow >= 0)
-            for (int column = 8; column < stageColumnCount - 2; column += 9) {
-                if (stagedate[groundRow][column] == 5)
-                    stagedate[groundRow][column] = 1;
-                if (column + 1 < stageColumnCount &&
-                    stagedate[groundRow][column + 1] == 5)
-                    stagedate[groundRow][column + 1] = 1;
+            // Small safe brick footholds break up otherwise impossible lava gaps.
+            int groundRow = -1, bestGroundCount = 0;
+            for (int row = 8; row < 17; ++row) {
+                int count = 0;
+                for (int column = 0; column < stageColumnCount; ++column)
+                    if (stagedate[row][column] == 5) ++count;
+                if (count > bestGroundCount) { bestGroundCount = count; groundRow = row; }
             }
+            if (groundRow >= 0)
+                for (int column = 8; column < stageColumnCount - 2; column += 9) {
+                    if (stagedate[groundRow][column] == 5)
+                        stagedate[groundRow][column] = 1;
+                    if (column + 1 < stageColumnCount &&
+                        stagedate[groundRow][column + 1] == 5)
+                        stagedate[groundRow][column + 1] = 1;
+                }
+        }
     }
 
     for (tt = 0; tt < stageColumnCount; tt++) {
