@@ -1871,9 +1871,10 @@ if (mtm==250)end();
             const long long playerCenterX = ma + mnobia / 2;
             const long long playerCenterY = mb + mnobib / 2;
             for (int scenery = 0; scenery < floorLavaSceneryCount; ++scenery) {
+                // Background decoration sprites are drawn at 160x160 pixels.
                 long long left = floorLavaSceneryX[scenery];
                 long long top = floorLavaSceneryY[scenery];
-                long long right = left + 3000, bottom = top + 3000;
+                long long right = left + 16000, bottom = top + 16000;
                 long long nearestX = playerCenterX < left ? left :
                     (playerCenterX > right ? right : playerCenterX);
                 long long nearestY = playerCenterY < top ? top :
@@ -5277,8 +5278,11 @@ void stage()
             for (int column = 0; column < stageColumnCount; ++column) {
                 if (stagedate[row][column] == 7)
                     stagedate[row][column] = 3;
-                if (stagedate[row][column] >= 20 &&
-                    stagedate[row][column] <= 29 &&
+                // IDs 80-89 are the actual background decorations
+                // (loaded into na/nb/ntype and drawn behind the level).
+                // IDs 20-29 are scenery/platform objects, not background art.
+                if (stagedate[row][column] >= 80 &&
+                    stagedate[row][column] <= 89 &&
                     floorLavaSceneryCount < 17 * 5001) {
                     floorLavaSceneryX[floorLavaSceneryCount] = column * 2900;
                     floorLavaSceneryY[floorLavaSceneryCount] = row * 2900 - 1200;
