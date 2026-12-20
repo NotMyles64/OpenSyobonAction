@@ -5273,16 +5273,6 @@ void stage()
 
     floorLavaSceneryCount = 0;
     if (floorIsLavaActive && !loadingCustomLevel) {
-        // Cache the actual background objects populated by stagep().
-        // These are the same na/nb/ntype entries rendered by the background pass.
-        for (int bg = 0; bg < nmax && floorLavaSceneryCount < 17 * 5001; ++bg) {
-            if (ntype[bg] >= 0 && ntype[bg] <= 3) {
-                floorLavaSceneryX[floorLavaSceneryCount] = na[bg];
-                floorLavaSceneryY[floorLavaSceneryCount] = nb[bg];
-                ++floorLavaSceneryCount;
-            }
-        }
-
         for (int row = 0; row < 17; ++row) {
             for (int column = 0; column < stageColumnCount; ++column) {
                 if (stagedate[row][column] == 7)
@@ -5429,6 +5419,14 @@ void stage()
 		na[nco] = xx[21] * 100;
 		nb[nco] = xx[22] * 100;
 		ntype[nco] = xx[23] - 80;
+                // Cache each real background decoration as it is created.
+                // The lava-radius check runs separately for each loaded player.
+                if (floorIsLavaActive &&
+                    floorLavaSceneryCount < 17 * 5001) {
+                    floorLavaSceneryX[floorLavaSceneryCount] = na[nco];
+                    floorLavaSceneryY[floorLavaSceneryCount] = nb[nco];
+                    ++floorLavaSceneryCount;
+                }
 		nco++;
 		if (nco >= nmax)
 		    nco = 0;
