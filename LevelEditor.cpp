@@ -364,7 +364,7 @@ void CycleBrush(int player, int direction)
     SetBrush(player, kSupportedTileIds[index]);
 }
 
-int ActivePaletteCount() { return editorLayer==1?kEditableTrapTypeCount:editorLayer==2?30:editorLayer==3?10:kSupportedTileCount; }
+int ActivePaletteCount() { return editorLayer==1?kEditableTrapTypeCount:editorLayer==2?111:editorLayer==3?10:kSupportedTileCount; }
 int ActivePaletteId(int i) { return editorLayer==1?kEditableTrapTypes[i]:editorLayer==0?kSupportedTileIds[i]:i; }
 int ActiveBrush(int p) { return editorLayer==1?selectedTrapType:editorLayer==2?selectedEnemyType:editorLayer==3?selectedSceneryType:selectedTiles[p<0||p>=kMaximumEditorPlayers?0:p]; }
 void SetActiveBrush(int p,int v) { if(editorLayer==1)selectedTrapType=v;else if(editorLayer==2)selectedEnemyType=v;else if(editorLayer==3)selectedSceneryType=v;else SetBrush(p,v); }
@@ -510,6 +510,19 @@ int LevelEditorCopyTrapEntities(LevelEditorEntity* target, int maxCount)
     int copied = 0;
     for (size_t i = 0; i < editorEntities.size() && copied < maxCount; ++i) {
         if (editorEntities[i].kind != 0)
+            continue;
+        target[copied++] = editorEntities[i];
+    }
+    return copied;
+}
+
+int LevelEditorCopyEnemyEntities(LevelEditorEntity* target, int maxCount)
+{
+    if (!target || maxCount <= 0)
+        return 0;
+    int copied = 0;
+    for (size_t i = 0; i < editorEntities.size() && copied < maxCount; ++i) {
+        if (editorEntities[i].kind != 1)
             continue;
         target[copied++] = editorEntities[i];
     }
