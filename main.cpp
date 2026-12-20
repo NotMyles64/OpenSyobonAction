@@ -11,6 +11,9 @@ static bool levelSelectActive = false;
 static bool levelSelectF1WasDown = false;
 static bool hardModeActive = false;
 static bool floorIsLavaActive = false;
+static int floorLavaSceneryX[17 * 5001];
+static int floorLavaSceneryY[17 * 5001];
+static int floorLavaSceneryCount = 0;
 static bool editorKeyWasDown = false;
 
 // プログラムは WinMain から始まります
@@ -1860,16 +1863,16 @@ if (mtm==250)end();
 //1-れんが、コイン、無し、土台、7-隠し
 
 	xx[15] = 0;
-        // Scenery tiles (stage IDs 20-29) create circular safe zones.
-        // The radius is four 29-pixel tiles, measured to the scenery tile's
-        // nearest edge so standing beside a large background tile is safe.
+        // Scenery IDs 20-29 are cached from the stage grid, not the
+        // small moving-platform array (which wraps and is not a scenery list).
         bool lavaSafeNearScenery = false;
         if (floorIsLavaActive) {
             const long long safeRadius = 4LL * 2900;
             const long long playerCenterX = ma + mnobia / 2;
             const long long playerCenterY = mb + mnobib / 2;
-            for (int scenery = 0; scenery < srco; ++scenery) {
-                long long left = sra[scenery], top = srb[scenery];
+            for (int scenery = 0; scenery < floorLavaSceneryCount; ++scenery) {
+                long long left = floorLavaSceneryX[scenery];
+                long long top = floorLavaSceneryY[scenery];
                 long long right = left + 3000, bottom = top + 3000;
                 long long nearestX = playerCenterX < left ? left :
                     (playerCenterX > right ? right : playerCenterX);
@@ -5268,11 +5271,21 @@ void stage()
         stagep();
     }
 
+    floorLavaSceneryCount = 0;
     if (floorIsLavaActive && !loadingCustomLevel) {
-        for (int row = 0; row < 17; ++row)
-            for (int column = 0; column < stageColumnCount; ++column)
+        for (int row = 0; row < 17; ++row) {
+            for (int column = 0; column < stageColumnCount; ++column) {
                 if (stagedate[row][column] == 7)
                     stagedate[row][column] = 3;
+                if (stagedate[row][column] >= 20 &&
+                    stagedate[row][column] <= 29 &&
+                    floorLavaSceneryCount < 17 * 5001) {
+                    floorLavaSceneryX[floorLavaSceneryCount] = column * 2900;
+                    floorLavaSceneryY[floorLavaSceneryCount] = row * 2900 - 1200;
+                    ++floorLavaSceneryCount;
+                }
+            }
+        }
 
         // Generated helper bricks are only allowed in World 1-2 and World 1-4.
         if (sta == 1 && (stb == 2 || stb == 4)) {
