@@ -76,6 +76,7 @@ int selectedRow = -1;
 bool selectedTileValid = false;
 bool paletteOpen = false;
 bool gridVisible = true;
+bool visualPreview = true;
 bool linkingMode = false;
 bool trapPlacementMode = false;
 int editorLayer = 0;
@@ -675,6 +676,10 @@ void LevelEditorUpdate()
         loggerOpen = !loggerOpen;
         SetStatus(loggerOpen ? "Tile logger enabled (F7)." : "Tile logger hidden (F7).");
     }
+    if (KeyPressed(SDLK_F5)) {
+        visualPreview = !visualPreview;
+        SetStatus(visualPreview ? "Live sprite preview enabled (F5)." : "Live sprite preview disabled (F5).");
+    }
     if (KeyPressed(SDLK_TAB)) {
         paletteOpen = !paletteOpen;
         SetStatus(paletteOpen ? std::string(EditorLayerName()) + " palette opened." : "Palette closed.");
@@ -1117,7 +1122,7 @@ void LevelEditorRender()
     FillBox(0, 0, screen->w, 32, Rgb(35, 43, 58));
     FillBox(0, screen->h - 22, screen->w, 22, Rgb(35, 43, 58));
 
-    DrawFormatString(7, 8, Rgb(245,245,245), "SYOBON EDITOR 2.0 ALPHA | %d x 15 | %s | Zoom %d%%", editorWidth, EditorLayerName(), static_cast<int>(zoom*100));
+    DrawFormatString(7, 8, Rgb(245,245,245), "SYOBON EDITOR 2.2 ALPHA | %d x 15 | %s | Zoom %d%% | Preview %s", editorWidth, EditorLayerName(), static_cast<int>(zoom*100), visualPreview ? "ON" : "OFF");
     DrawFormatString(screen->w - 200, 8, Rgb(205, 215, 230),
                      "Tiles: %d  Entities: %d", TileCount(),
                      static_cast<int>(editorEntities.size()));
@@ -1162,11 +1167,23 @@ void LevelEditorRender()
                                    y + size - 2, Rgb(190, 115, 255));
                     lineColor(screen, x + 4, y + 4, x + size - 4,
                               y + size - 4, Rgb(190, 115, 255));
-                } else if (tile == 1 && grap[1][4]) {
-                    DrawExtendGraphZ(x + 1, y + 1, size - 2, size - 2,
-                                     grap[1][4], 0);
-                    rectangleColor(screen, x, y, x + size - 1, y + size - 1,
-                                   Rgb(20, 24, 30));
+                } else if (visualPreview && tile >= 1 && tile <= 44) {
+                    int stageOffset = stagecolor == 2 ? 30 :
+                                      stagecolor == 4 ? 60 :
+                                      stagecolor == 5 ? 90 : 0;
+                    SDL_Surface* tileSprite = tile == 1
+                        ? grap[1][4] : grap[tile + stageOffset][1];
+                    if (tileSprite) {
+                        DrawExtendGraphZ(x + 1, y + 1, size - 2, size - 2,
+                                         tileSprite, 0);
+                        rectangleColor(screen, x, y, x + size - 1, y + size - 1,
+                                       Rgb(20, 24, 30));
+                    } else {
+                        FillBox(x + 1, y + 1, size - 2, size - 2,
+                                Rgb(red, green, blue));
+                        rectangleColor(screen, x, y, x + size - 1, y + size - 1,
+                                       Rgb(20, 24, 30));
+                    }
                 } else {
                     FillBox(x + 1, y + 1, size - 2, size - 2,
                             Rgb(red, green, blue));
@@ -1224,11 +1241,23 @@ void LevelEditorRender()
             Uint32 color = entity.kind == 0 ? Rgb(255, 90, 90)
                          : entity.kind == 1 ? Rgb(255, 205, 65)
                                             : Rgb(90, 190, 255);
-            FillBox(x - markerSize / 2, y - markerSize / 2,
-                    markerSize, markerSize, color);
-            rectangleColor(screen, x - markerSize / 2, y - markerSize / 2,
-                           x + markerSize / 2, y + markerSize / 2,
-                           Rgb(20, 24, 30));
+            bool drewEnemySprite = false;
+            if (visualPreview && entity.kind == 1 &&
+                entity.type >= 0 && entity.type < 161 &&
+                grap[entity.type][3]) {
+                int spriteSize = std::max(12, static_cast<int>(29 * zoom));
+                DrawExtendGraphZ(x - spriteSize / 2, y - spriteSize / 2,
+                                 spriteSize, spriteSize,
+                                 grap[entity.type][3], 0);
+                drewEnemySprite = true;
+            }
+            if (!drewEnemySprite) {
+                FillBox(x - markerSize / 2, y - markerSize / 2,
+                        markerSize, markerSize, color);
+                rectangleColor(screen, x - markerSize / 2, y - markerSize / 2,
+                               x + markerSize / 2, y + markerSize / 2,
+                               Rgb(20, 24, 30));
+            }
             DrawFormatString(x + markerSize / 2 + 2, y - 7, color,
                              "%c%d", entity.kind == 0 ? 'T' :
                              entity.kind == 1 ? 'E' : 'S', entity.type);
@@ -1419,7 +1448,7 @@ void LevelEditorRender()
                    Rgb(245, 220, 125));
     else
         DrawFormatString(6, screen->h - 17, Rgb(220, 225, 235),
-                         "Left: place | Hold right: erase | Wheel: brush | Tab: palette | F6: layer | P: test | F8: controls");
+                         "Left: place | Hold right: erase | Wheel: brush | Tab: palette | F5: preview | F6: layer | P: test | F8: controls");
 
 
     int brushPlayerCount = MultiplayerGetPlayerCount();
@@ -1498,7 +1527,7 @@ void LevelEditorRender()
         DrawString(48, 264, "P2-P8 can move, place, erase, sample and change their own brush.",
                    Rgb(205, 215, 230));
         DrawString(32, 286, "SHARED EDITOR", Rgb(145, 205, 255));
-        DrawString(48, 305, "P: test   Ctrl+S: save   Ctrl+O: load   F7: logger",
+        DrawString(48, 305, "P: test   Ctrl+S: save   Ctrl+O: load   F5: live preview   F7: logger",
                    Rgb(205, 215, 230));
         DrawString(48, 323, "F6: cycle Tiles/Traps/Enemys/Scenery   F9: preload   L: link",
                    Rgb(205, 215, 230));
