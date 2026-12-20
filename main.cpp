@@ -4103,18 +4103,19 @@ break;
 
 //プレイヤーに触れた時
 		// P2+ fire hazards use absolute world coordinates, independent of
-		// legacy xx[] scratch values shared with enemy AI. Type 4 is the
-		// fire-ball-line hazard; types 9 and 10 are the other fire hazards.
+		// legacy xx[] scratch values shared with enemy AI. Type 84 is the
+		// fire-ball-line hazard and has a taller lower collision margin.
 		if (multiplayerPlayerIndex > 0
-		    && (atype[t] == 4 || atype[t] == 9 || atype[t] == 10)
+		    && (atype[t] == 4 || atype[t] == 9 || atype[t] == 10 || atype[t] == 84)
 		    && anotm[t] <= 0 && abrocktm[t] <= 0
 		    && mmutekitm <= 0 && mmutekion != 1 && mtype != 200 && mhp >= 1) {
 		    int playerWorldLeft = ma + fx;
 		    int playerWorldTop = mb + fy;
+		    int lowerMargin = (atype[t] == 84) ? 3450 : 3250;
 		    if (playerWorldLeft + mnobia > aa[t] + 500
 		        && playerWorldLeft < aa[t] + anobia[t] - 500
 		        && playerWorldTop < ab[t] + anobib[t] - 500
-		        && playerWorldTop + mnobib > ab[t] + anobib[t] - 3250) {
+		        && playerWorldTop + mnobib > ab[t] + anobib[t] - lowerMargin) {
 		        mhp -= 1;
 		        if (mhp == 0) { mmsgtm = 30; mmsgtype = 60 + rand(2); }
 		    }
@@ -4132,7 +4133,7 @@ break;
 		    && mb < xx[9] + anobib[t] + xx[15]
 		    && mb + mnobib > xx[9] + anobib[t] - xx[0] + xx[16]
 		    && anotm[t] <= 0 && abrocktm[t] <= 0
-		    && !(multiplayerPlayerIndex > 0 && (atype[t] == 4 || atype[t] == 9 || atype[t] == 10))
+		    && !(multiplayerPlayerIndex > 0 && (atype[t] == 4 || atype[t] == 9 || atype[t] == 10 || atype[t] == 84))
 		    ) {
 		    if (mmutekion == 1) {
 			aa[t] = -9000000;
