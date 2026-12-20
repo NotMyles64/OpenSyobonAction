@@ -4259,31 +4259,23 @@ break;
 //アイテム
 		    if (atype[t] >= 100 && atype[t] <= 199) {
 
-			if (atype[t] == 100 && (axtype[t] == 0 || axtype[t] == 3)) {
+			// The original game's special red mushroom is subtype 2.
+			// Mushroom Chaos spawns subtype 0, so route that pickup through
+			// the same original giant-form transition instead of gradual growth.
+			if (atype[t] == 100 &&
+			    (axtype[t] == 2 || axtype[t] == 3 ||
+			     (redMushroomChaos && axtype[t] == 0))) {
+			    mnobia = 5200;
+			    mnobib = 7300;
+			    ot(oto[9]);
+			    ma -= 1100;
+			    mb -= 4000;
+			    mtype = 1;
+			    mhp = 50000000;
+			} else if (atype[t] == 100 && axtype[t] == 0) {
 			    mmsgtm = 30;
 			    mmsgtype = 1;
 			    ot(oto[9]);
-			    if (redMushroomChaos || axtype[t] == 3) {
-				MultiplayerPlayerState& growthState =
-				    multiplayerPlayerStates[multiplayerPlayerIndex];
-				if (growthState.mushroomGrowth < 18000) {
-				    growthState.mushroomGrowth += 1500;
-				    mnobia += 1500;
-				    mnobib += 1500;
-				    ma -= 750;
-				    mb -= 1500;
-				}
-				if (growthState.mushroomGrowth >= 18000 && !growthState.mushroomBurstTriggered) {
-				    growthState.mushroomBurstTriggered = 1;
-				    for (int block = 0; block < tmax; ++block) {
-					if (ttype[block] != 3 && ttype[block] < 1000
-					    && ta[block] >= 0
-					    && abs(ta[block] - (ma + fx)) <= 12 * 3000) {
-					    brockbreak(block);
-					}
-				    }
-				}
-			    }
 			}
 			if (atype[t] == 100 && axtype[t] == 1) {
 			    mmsgtm = 30;
