@@ -478,7 +478,7 @@ void rpaint()
 	    xx[1] = tb[t] - fy;
 	    xx[2] = 32;
 	    xx[3] = xx[2];
-	    if (xx[0] + xx[2] * 100 >= -10 && xx[1] <= fxmax) {
+	    if (xx[0] + xx[2] * 100 >= -10 && xx[0] <= fxmax) {
 
 		xx[9] = 0;
 		if (stagecolor == 2) {
