@@ -5258,9 +5258,13 @@ void stage()
             if (count > bestGroundCount) { bestGroundCount = count; groundRow = row; }
         }
         if (groundRow >= 0)
-            for (int column = 8; column < stageColumnCount - 2; column += 9)
+            for (int column = 8; column < stageColumnCount - 2; column += 9) {
                 if (stagedate[groundRow][column] == 5)
                     stagedate[groundRow][column] = 1;
+                if (column + 1 < stageColumnCount &&
+                    stagedate[groundRow][column + 1] == 5)
+                    stagedate[groundRow][column + 1] = 1;
+            }
     }
 
     for (tt = 0; tt < stageColumnCount; tt++) {
