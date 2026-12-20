@@ -1863,8 +1863,7 @@ if (mtm==250)end();
 //1-れんが、コイン、無し、土台、7-隠し
 
 	xx[15] = 0;
-        // Scenery IDs 20-29 are cached from the stage grid, not the
-        // small moving-platform array (which wraps and is not a scenery list).
+        // Check the actual background sprites cached from na[]/nb[].
         bool lavaSafeNearScenery = false;
         if (floorIsLavaActive) {
             const long long safeRadius = 4LL * 2900;
@@ -5274,43 +5273,43 @@ void stage()
 
     floorLavaSceneryCount = 0;
     if (floorIsLavaActive && !loadingCustomLevel) {
+        // Cache the actual background objects populated by stagep().
+        // These are the same na/nb/ntype entries rendered by the background pass.
+        for (int bg = 0; bg < nmax && floorLavaSceneryCount < 17 * 5001; ++bg) {
+            if (ntype[bg] >= 0 && ntype[bg] <= 3) {
+                floorLavaSceneryX[floorLavaSceneryCount] = na[bg];
+                floorLavaSceneryY[floorLavaSceneryCount] = nb[bg];
+                ++floorLavaSceneryCount;
+            }
+        }
+
         for (int row = 0; row < 17; ++row) {
             for (int column = 0; column < stageColumnCount; ++column) {
                 if (stagedate[row][column] == 7)
                     stagedate[row][column] = 3;
-                // IDs 80-89 are the actual background decorations
-                // (loaded into na/nb/ntype and drawn behind the level).
-                // IDs 20-29 are scenery/platform objects, not background art.
-                if (stagedate[row][column] >= 80 &&
-                    stagedate[row][column] <= 89 &&
-                    floorLavaSceneryCount < 17 * 5001) {
-                    floorLavaSceneryX[floorLavaSceneryCount] = column * 2900;
-                    floorLavaSceneryY[floorLavaSceneryCount] = row * 2900 - 1200;
-                    ++floorLavaSceneryCount;
+        
+            }
+        }
+
+        // Any ground tile to the right of any goal (ID 99) becomes a brick.
+        bool goalSeenToLeft = false;
+        for (int column = 0; column < stageColumnCount; ++column) {
+            if (goalSeenToLeft) {
+                for (int row = 0; row < 17; ++row) {
+                    if (stagedate[row][column] == 5)
+                        stagedate[row][column] = 1;
+                }
+            }
+            for (int row = 0; row < 17; ++row) {
+                if (stagedate[row][column] == 99) {
+                    goalSeenToLeft = true;
+                    break;
                 }
             }
         }
 
         // Generated helper bricks are only allowed in World 1-2 and World 1-4.
         if (sta == 1 && (stb == 2 || stb == 4)) {
-            // Keep the castle approach safe in these two assisted stages.
-            int goalColumn = -1;
-            for (int row = 0; row < 17; ++row) {
-                for (int column = 0; column < stageColumnCount; ++column) {
-                    if (stagedate[row][column] == 99) {
-                        goalColumn = column;
-                        break;
-                    }
-                }
-                if (goalColumn >= 0) break;
-            }
-            if (goalColumn >= 0) {
-                for (int row = 0; row < 17; ++row)
-                    for (int column = goalColumn + 1; column < stageColumnCount; ++column)
-                        if (stagedate[row][column] == 5)
-                            stagedate[row][column] = 1;
-            }
-
             // Small safe brick footholds break up otherwise impossible lava gaps.
             int groundRow = -1, bestGroundCount = 0;
             for (int row = 8; row < 17; ++row) {
