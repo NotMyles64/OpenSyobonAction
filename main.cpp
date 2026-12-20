@@ -5324,6 +5324,19 @@ void stage()
             sgtype[trapIndex] = entity.type == 180 ? 90 : 0;
             sr[trapIndex] = 0;
         }
+
+        // Enemy markers use the native btype/ba/bb arrays. Their marker
+        // position is the spawn position; no tile-98 linking is required.
+        LevelEditorEntity customEnemies[512];
+        int customEnemyCount = LevelEditorCopyEnemyEntities(customEnemies, 512);
+        for (int i = 0; i < customEnemyCount && bco < bmax; ++i) {
+            const LevelEditorEntity& entity = customEnemies[i];
+            ba[bco] = entity.x * 100;
+            bb[bco] = entity.y * 100;
+            btype[bco] = entity.type;
+            bxtype[bco] = 0;
+            ++bco;
+        }
     }
 
     if (tyuukan >= 1) {
