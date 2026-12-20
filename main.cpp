@@ -4108,7 +4108,7 @@ break;
 		    && mb < xx[9] + anobib[t] + xx[15]
 		    && mb + mnobib > xx[9] + anobib[t] - xx[0] + xx[16]
 		    && anotm[t] <= 0 && abrocktm[t] <= 0
-		    && (multiplayerPlayerIndex == 0 || (atype[t] != 9 && atype[t] != 10))) {
+		    ) {
 		    if (mmutekion == 1) {
 			aa[t] = -9000000;
 		    }
