@@ -1860,13 +1860,6 @@ if (mtm==250)end();
 //1-れんが、コイン、無し、土台、7-隠し
 
 	xx[15] = 0;
-	for (t = 0; t < tmax; t++) {
-	    xx[0] = 200;
-	    xx[1] = 3000;
-	    xx[2] = 1000;
-	    xx[3] = 3000;	//xx[2]=1000
-	    xx[8] = ta[t] - fx;
-	    xx[9] = tb[t] - fy;
         // Scenery tiles (stage IDs 20-29) create circular safe zones.
         // The radius is four 29-pixel tiles, measured to the scenery tile's
         // nearest edge so standing beside a large background tile is safe.
@@ -1890,6 +1883,13 @@ if (mtm==250)end();
                 }
             }
         }
+	for (t = 0; t < tmax; t++) {
+	    xx[0] = 200;
+	    xx[1] = 3000;
+	    xx[2] = 1000;
+	    xx[3] = 3000;	//xx[2]=1000
+	    xx[8] = ta[t] - fx;
+	    xx[9] = tb[t] - fy;
         // Ground is deadly only when outside every scenery safe circle.
         if (floorIsLavaActive && !lavaSafeNearScenery && mhp >= 1 &&
             ttype[t] == 5 && ta[t] < ma + mnobia &&
