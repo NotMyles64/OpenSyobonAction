@@ -4282,15 +4282,6 @@ break;
 			    mmsgtype = 2;
 			    ot(oto[9]);
 			}
-			if (atype[t] == 100 && axtype[t] == 2) {
-			    mnobia = 5200;
-			    mnobib = 7300;
-			    ot(oto[9]);
-			    ma -= 1100;
-			    mb -= 4000;
-			    mtype = 1;
-			    mhp = 50000000;
-			}
 
 			if (atype[t] == 101) {
 			    mhp -= 1;
