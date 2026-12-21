@@ -1202,6 +1202,7 @@ void rpaint()
     DrawFormatString(45, 350, GetColor(0, 0, 0), "P1: Arrows + Z   F4: Fullscreen   F5: Aspect Ratio");
     DrawFormatString(45, 372, GetColor(0, 0, 0), "E: Level Editor");
     DrawFormatString(45, 394, GetColor(0, 0, 0), "Hold 0 + ENTER: Random Mode");
+    DrawFormatString(45, 416, GetColor(0, 0, 0), "F3: 3D Mode [%s]", threeDMode ? "ON" : "OFF");
 
     }
     ScreenFlip();
@@ -4600,11 +4601,20 @@ if (atype[t]==133){msoubi=4;}
 
 void Mainprogram()
 {
+    static bool title3DSelected = false;
+    static bool previousF3Down = false;
     MultiplayerInitialize();
     long frameStart = long(GetNowCount());
 
     if (mainZ == 100) {
         MultiplayerHandleTitleInput();
+
+        // F3 selects the next game rendering mode on the title screen.
+        // The display mode is not changed until Enter starts the level.
+        bool f3Down = CheckHitKey(SDLK_F3) != 0;
+        if (f3Down && !previousF3Down)
+            title3DSelected = !title3DSelected;
+        previousF3Down = f3Down;
 
         bool editorKeyDown = CheckHitKey(SDLK_e) != 0;
         if (editorKeyDown && !editorKeyWasDown) {
@@ -4657,6 +4667,7 @@ void Mainprogram()
                 hardModeActive = enterDown && shiftDown;
             }
             levelSelectActive = false;
+            DxLib_Set3DMode(title3DSelected);
             mainZ = 10;
             zxon = 0;
             maintm = 0;
