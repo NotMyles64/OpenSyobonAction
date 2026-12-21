@@ -1202,7 +1202,7 @@ void rpaint()
     DrawFormatString(45, 350, GetColor(0, 0, 0), "P1: Arrows + Z   F4: Fullscreen   F5: Aspect Ratio");
     DrawFormatString(45, 372, GetColor(0, 0, 0), "E: Level Editor");
     DrawFormatString(45, 394, GetColor(0, 0, 0), "Hold 0 + ENTER: Random Mode");
-    DrawFormatString(45, 416, GetColor(0, 0, 0), "F3: 3D Mode [%s]", threeDMode ? "ON" : "OFF");
+    DrawFormatString(45, 416, GetColor(0, 0, 0), "F3: 3D Mode [%s]", title3DSelected ? "ON" : "OFF");
 
     }
     ScreenFlip();
@@ -4599,10 +4599,11 @@ if (atype[t]==133){msoubi=4;}
 }
 } // MainprogramPlayerPass()
 
+static bool title3DSelected = false;
+static bool previousF3Down = false;
+
 void Mainprogram()
 {
-    static bool title3DSelected = false;
-    static bool previousF3Down = false;
     MultiplayerInitialize();
     long frameStart = long(GetNowCount());
 
