@@ -15,6 +15,8 @@ static int floorLavaSceneryX[17 * 5001];
 static int floorLavaSceneryY[17 * 5001];
 static int floorLavaSceneryCount = 0;
 static bool editorKeyWasDown = false;
+static bool title3DSelected = false;
+static bool previousF3Down = false;
 
 // プログラムは WinMain から始まります
 //Changed to ansi c++ main()
@@ -4598,9 +4600,6 @@ if (atype[t]==133){msoubi=4;}
 
 }
 } // MainprogramPlayerPass()
-
-static bool title3DSelected = false;
-static bool previousF3Down = false;
 
 void Mainprogram()
 {
