@@ -58,6 +58,12 @@ void Render3D_ResetCamera()
     SDL_ShowCursor(SDL_DISABLE);
 }
 
+void Render3D_Leave()
+{
+    SDL_WM_GrabInput(SDL_GRAB_OFF);
+    SDL_ShowCursor(SDL_ENABLE);
+}
+
 void Render3D_Render(int width, int height)
 {
     Uint32 now=SDL_GetTicks();
