@@ -20,6 +20,7 @@
 
 void ScreenFlip();
 extern bool threeDMode;
+void DxLib_Set3DMode(bool enabled);
 extern bool redMushroomChaos;
 #define GetNowCount() SDL_GetTicks()
 
