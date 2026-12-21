@@ -287,7 +287,8 @@ void UpdateKeys()
     if (f3 && !previousF3) {
         threeDMode = !threeDMode;
         ApplyDisplayMode();
-        Render3D_ResetCamera();
+        if (threeDMode) Render3D_ResetCamera();
+        else Render3D_Leave();
     }
     if (f4 && !previousF4) {
         fullscreenMode = !fullscreenMode;
