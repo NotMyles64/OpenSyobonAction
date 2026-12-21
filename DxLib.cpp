@@ -9,7 +9,6 @@ static int aspectRatioMode = 1; // 0=1:1, 1=4:3, 2=16:9, 3=2:1
 static bool fullscreenMode = false;
 static bool previousF4 = false;
 static bool previousF5 = false;
-static bool previousF3 = false;
 bool threeDMode = false;
 static bool previousEnter = false;
 bool redMushroomChaos = false;
@@ -146,6 +145,16 @@ int DxLib_Init()
     return 0;
 }
 
+
+void DxLib_Set3DMode(bool enabled)
+{
+    if (threeDMode == enabled) return;
+    threeDMode = enabled;
+    ApplyDisplayMode();
+    if (threeDMode) Render3D_ResetCamera();
+    else Render3D_Leave();
+}
+
 // Main render target (logical game resolution).
 SDL_Surface *screen;
 
@@ -274,7 +283,6 @@ void UpdateKeys()
     }
 
     // F4 toggles fullscreen. F5 cycles through four logical aspect ratios.
-    bool f3 = keysHeld[SDLK_F3];
     bool f4 = keysHeld[SDLK_F4];
     bool f5 = keysHeld[SDLK_F5];
     bool enter = keysHeld[SDLK_RETURN];
@@ -284,12 +292,6 @@ void UpdateKeys()
     // the original game's standard mushroom behavior.
     if (enter && !previousEnter)
         redMushroomChaos = keysHeld[SDLK_m];
-    if (f3 && !previousF3) {
-        threeDMode = !threeDMode;
-        ApplyDisplayMode();
-        if (threeDMode) Render3D_ResetCamera();
-        else Render3D_Leave();
-    }
     if (f4 && !previousF4) {
         fullscreenMode = !fullscreenMode;
         ApplyDisplayMode();
@@ -298,7 +300,6 @@ void UpdateKeys()
         aspectRatioMode = (aspectRatioMode + 1) % 4;
         ApplyDisplayMode();
     }
-    previousF3 = f3;
     previousF4 = f4;
     previousF5 = f5;
     previousEnter = enter;
